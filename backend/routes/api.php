@@ -35,51 +35,59 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('v1.')->group(function () {
     // Public routes (no authentication required)
-    Route::get('invitations/token', [InvitationController::class, 'showByToken'])->name('invitations.show-by-token');
-
-    // Public webhook routes (no authentication required)
-    Route::post('webhooks/paymongo', [WebhookController::class, 'paymongo'])->name('webhooks.paymongo');
-    // Public payment status polling (by reference id)
-    Route::get('billing/status', [BillingController::class, 'status'])->name('billing.status');
-
-    // Email verification route (public, signed, temporary)
-    Route::get('email/verify/{uuid}/{hash}', [EmailVerificationController::class, 'verify'])
-        ->middleware(['signed', 'throttle:6,1'])
-        ->name('verification.verify');
+    Route::controller(InvitationController::class)->group(function () {
+        Route::get('invitations/token', 'showByToken')->name('invitations.show-by-token');
+    });
+    Route::controller(WebhookController::class)->group(function () {
+        Route::post('webhooks/paymongo', 'paymongo')->name('webhooks.paymongo');
+    });
+    Route::controller(BillingController::class)->group(function () {
+        Route::get('billing/status', 'status')->name('billing.status');
+    });
+    Route::controller(EmailVerificationController::class)->group(function () {
+        Route::get('email/verify/{uuid}/{hash}', 'verify')
+            ->middleware(['signed', 'throttle:6,1'])
+            ->name('verification.verify');
+    });
 
     // Protected routes (require authentication)
     Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
         // Auth routes (no company context needed, but try to set it if header is present)
-        Route::middleware('active.company')->get('/user', [AuthController::class, 'user'])->name('auth.user');
-
+        Route::controller(AuthController::class)->middleware('active.company')->group(function () {
+            Route::get('/user', 'user')->name('auth.user');
+        });
         // Email verification resend (auth required)
-        Route::post('email/verification-notification', [EmailVerificationController::class, 'resend'])
-            ->middleware('throttle:1,1')
-            ->name('verification.send');
+        Route::controller(EmailVerificationController::class)->group(function () {
+            Route::post('email/verification-notification', 'resend')
+                ->middleware('throttle:1,1')
+                ->name('verification.send');
+        });
 
         // Profile routes
-        Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
-        Route::post('profile/avatar', [ProfileController::class, 'uploadAvatar'])->name('profile.avatar');
+        Route::controller(ProfileController::class)->group(function () {
+            Route::get('profile', 'show')->name('profile.show');
+            Route::post('profile/avatar', 'uploadAvatar')->name('profile.avatar');
+        });
 
         // Companies routes
-        // GET: Requires company (for existing users)
-        // POST: No company required (for onboarding)
-        Route::get('companies', [CompanyController::class, 'index'])
-            ->middleware('verified')
-            ->name('companies.index');
-        Route::post('companies', [CompanyController::class, 'store'])
-            ->middleware('verified')
-            ->name('companies.store');
+        Route::controller(CompanyController::class)->middleware('verified')->group(function () {
+            Route::get('companies', 'index')->name('companies.index');
+            Route::post('companies', 'store')->name('companies.store');
+        });
 
         // Accept invitation (no company context needed - user might not have company yet)
-        Route::post('invitations/accept', [InvitationController::class, 'accept'])->name('invitations.accept');
+        Route::controller(InvitationController::class)->group(function () {
+            Route::post('invitations/accept', 'accept')->name('invitations.accept');
+        });
 
         // Company-scoped routes (require active company context)
         Route::middleware(['ensure.user.has.company', 'active.company', 'verified'])->group(function () {
             // Invitations routes
-            Route::get('invitations', [InvitationController::class, 'index'])->name('invitations.index');
-            Route::post('invitations', [InvitationController::class, 'store'])->name('invitations.store');
-            Route::delete('invitations/{invitation:uuid}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
+            Route::controller(InvitationController::class)->group(function () {
+                Route::get('invitations', 'index')->name('invitations.index');
+                Route::post('invitations', 'store')->name('invitations.store');
+                Route::delete('invitations/{invitation:uuid}', 'destroy')->name('invitations.destroy');
+            });
             // Example: Routes protected by role middleware
             Route::middleware('role:owner|admin')->group(function () {
                 // Owner/Admin-only routes can go here
@@ -91,21 +99,12 @@ Route::prefix('v1')->name('v1.')->group(function () {
             });
 
             // Example: Posts resource with permission-based access
-            Route::prefix('posts')->name('posts.')->group(function () {
-                Route::get('/', [PostController::class, 'index'])->name('index');
-                Route::get('/{id}', [PostController::class, 'show'])->name('show');
-
-                Route::post('/', [PostController::class, 'store'])
-                    ->middleware('permission:create posts')
-                    ->name('store');
-
-                Route::put('/{id}', [PostController::class, 'update'])
-                    ->middleware('permission:edit posts')
-                    ->name('update');
-
-                Route::delete('/{id}', [PostController::class, 'destroy'])
-                    ->middleware('permission:delete posts')
-                    ->name('destroy');
+            Route::controller(PostController::class)->prefix('posts')->name('posts.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{id}', 'show')->name('show');
+                Route::post('/', 'store')->middleware('permission:create posts')->name('store');
+                Route::put('/{id}', 'update')->middleware('permission:edit posts')->name('update');
+                Route::delete('/{id}', 'destroy')->middleware('permission:delete posts')->name('destroy');
             });
 
             // Alternative: Using role_or_permission middleware
@@ -114,12 +113,18 @@ Route::prefix('v1')->name('v1.')->group(function () {
             });
 
             // Employees
-            Route::post('employees/import', [EmployeeController::class, 'import'])->name('employees.import');
+            Route::controller(EmployeeController::class)->group(function () {
+                Route::post('employees/import', 'import')->name('employees.import');
+            });
             Route::apiResource('employees', EmployeeController::class);
 
             // Dropdown data endpoints (company-scoped)
-            Route::get('departments', [DepartmentController::class, 'index'])->name('departments.index');
-            Route::get('positions', [PositionController::class, 'index'])->name('positions.index');
+            Route::controller(DepartmentController::class)->group(function () {
+                Route::get('departments', 'index')->name('departments.index');
+            });
+            Route::controller(PositionController::class)->group(function () {
+                Route::get('positions', 'index')->name('positions.index');
+            });
 
             // Holidays routes
             Route::apiResource('holidays', HolidayController::class);
@@ -128,44 +133,50 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::apiResource('shifts', ShiftController::class);
 
             // Reports routes
-            Route::prefix('reports')->name('reports.')->group(function () {
-                Route::get('payroll-summary', [ReportController::class, 'payrollSummary'])->name('payroll-summary');
-                Route::get('tax-report', [ReportController::class, 'taxReport'])->name('tax-report');
-                Route::get('contribution-report', [ReportController::class, 'contributionReport'])->name('contribution-report');
-                Route::get('employees/{employeeUuid}/ledger', [ReportController::class, 'employeeLedger'])->name('employee-ledger');
+            Route::controller(ReportController::class)->prefix('reports')->name('reports.')->group(function () {
+                Route::get('payroll-summary', 'payrollSummary')->name('payroll-summary');
+                Route::get('tax-report', 'taxReport')->name('tax-report');
+                Route::get('contribution-report', 'contributionReport')->name('contribution-report');
+                Route::get('employees/{employeeUuid}/ledger', 'employeeLedger')->name('employee-ledger');
             });
 
             // Activity Logs routes
             Route::apiResource('activity-logs', ActivityLogController::class)->only(['index', 'show']);
 
             // Billing routes
-            Route::prefix('billing')->name('billing.')->group(function () {
-                Route::get('plans', [BillingController::class, 'plans'])->name('plans');
-                Route::post('subscribe', [BillingController::class, 'subscribe'])->name('subscribe');
-                Route::get('subscription', [BillingController::class, 'subscription'])->name('subscription');
-                Route::get('current-subscription', [BillingController::class, 'currentSubscription'])->name('current-subscription');
-                Route::get('payments', [BillingController::class, 'payments'])->name('payments');
-                Route::get('cancel', [BillingController::class, 'cancel'])->name('cancel');
+            Route::controller(BillingController::class)->prefix('billing')->name('billing.')->group(function () {
+                Route::get('plans', 'plans')->name('plans');
+                Route::post('subscribe', 'subscribe')->name('subscribe');
+                Route::get('subscription', 'subscription')->name('subscription');
+                Route::get('current-subscription', 'currentSubscription')->name('current-subscription');
+                Route::get('payments', 'payments')->name('payments');
+                Route::get('cancel', 'cancel')->name('cancel');
             });
 
             // Payroll routes
-            Route::prefix('payroll-runs')->name('payroll-runs.')->group(function () {
-                Route::get('/', [PayrollController::class, 'index'])->name('index');
-                Route::post('/', [PayrollController::class, 'store'])->name('store');
-                Route::get('/{payrollRunUuid}', [PayrollController::class, 'showPayrollRun'])->name('show');
-                Route::get('/{payrollRunUuid}/payrolls', [PayrollController::class, 'getPayrolls'])->name('payrolls');
-                Route::get('/{payrollRunUuid}/export-excel', [PayrollController::class, 'exportExcel'])->name('export-excel');
-                Route::post('/{payrollRunUuid}/generate', [PayrollController::class, 'generatePayroll'])->name('generate');
-                Route::post('/{payrollRunUuid}/finalize', [PayrollController::class, 'finalize'])->name('finalize');
+            Route::controller(PayrollController::class)->prefix('payroll-runs')->name('payroll-runs.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{payrollRunUuid}', 'showPayrollRun')->name('show');
+                Route::get('/{payrollRunUuid}/payrolls', 'getPayrolls')->name('payrolls');
+                Route::get('/{payrollRunUuid}/export-excel', 'exportExcel')->name('export-excel');
+                Route::post('/{payrollRunUuid}/generate', 'generatePayroll')->name('generate');
+                Route::post('/{payrollRunUuid}/finalize', 'finalize')->name('finalize');
             });
-            Route::get('payrolls/{payrollUuid}', [PayrollController::class, 'show'])->name('payrolls.show');
+            Route::controller(PayrollController::class)->group(function () {
+                Route::get('payrolls/{payrollUuid}', 'show')->name('payrolls.show');
+            });
 
             // Attendance routes
-            Route::prefix('attendance')->name('attendance.')->group(function () {
-                Route::get('/summary', [AttendanceController::class, 'summary'])->name('summary');
-                Route::post('/logs/import', [AttendanceLogController::class, 'import'])->name('logs.import');
-                Route::apiResource('logs', AttendanceLogController::class)->only(['index', 'store', 'destroy']);
-                Route::post('/correction-request', [AttendanceCorrectionRequestController::class, 'store'])->name('correction-request');
+            Route::controller(AttendanceController::class)->prefix('attendance')->name('attendance.')->group(function () {
+                Route::get('/summary', 'summary')->name('summary');
+            });
+            Route::controller(AttendanceLogController::class)->prefix('attendance')->name('attendance.')->group(function () {
+                Route::post('/logs/import', 'import')->name('logs.import');
+            });
+            Route::apiResource('attendance/logs', AttendanceLogController::class)->only(['index', 'store', 'destroy'])->names('attendance.logs');
+            Route::controller(AttendanceCorrectionRequestController::class)->prefix('attendance')->name('attendance.')->group(function () {
+                Route::post('/correction-request', 'store')->name('correction-request');
             });
             Route::apiResource('attendances', AttendanceController::class)->except(['store', 'update']);
 
@@ -176,80 +187,77 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::apiResource('employee-allowances', EmployeeAllowanceController::class);
 
             // Leave Request routes
-            Route::prefix('leave-requests')->name('leave-requests.')->group(function () {
-                Route::get('/', [LeaveRequestController::class, 'index'])->name('index');
-                Route::post('/', [LeaveRequestController::class, 'store'])->name('store');
-                Route::get('/{leaveRequest}', [LeaveRequestController::class, 'show'])->name('show');
-                Route::post('/{leaveRequest}/approve', [LeaveRequestController::class, 'approve'])->name('approve');
-                Route::post('/{leaveRequest}/reject', [LeaveRequestController::class, 'reject'])->name('reject');
-                Route::delete('/{leaveRequest}', [LeaveRequestController::class, 'destroy'])->name('destroy');
+            Route::controller(LeaveRequestController::class)->prefix('leave-requests')->name('leave-requests.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{leaveRequest}', 'show')->name('show');
+                Route::post('/{leaveRequest}/approve', 'approve')->name('approve');
+                Route::post('/{leaveRequest}/reject', 'reject')->name('reject');
+                Route::delete('/{leaveRequest}', 'destroy')->name('destroy');
             });
 
             // Loan routes
-            Route::prefix('loans')->name('loans.')->group(function () {
-                Route::get('/', [LoanController::class, 'index'])->name('index');
-                Route::post('/', [LoanController::class, 'store'])->name('store');
-                Route::get('/{loan}', [LoanController::class, 'show'])->name('show');
-                Route::put('/{loan}', [LoanController::class, 'update'])->name('update');
-                Route::delete('/{loan}', [LoanController::class, 'destroy'])->name('destroy');
-                Route::get('/{loan}/payments', [LoanController::class, 'payments'])->name('payments');
+            Route::controller(LoanController::class)->prefix('loans')->name('loans.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{loan}', 'show')->name('show');
+                Route::put('/{loan}', 'update')->name('update');
+                Route::delete('/{loan}', 'destroy')->name('destroy');
+                Route::get('/{loan}/payments', 'payments')->name('payments');
             });
 
             // Owner/Admin-only routes for salary, contribution, and employee assignment management
             Route::middleware('role:owner|admin')->group(function () {
-            // Salary routes
-            Route::prefix('salaries')->name('salaries.')->group(function () {
-                Route::get('/', [SalaryController::class, 'index'])->name('index');
-                Route::post('/', [SalaryController::class, 'store'])->name('store');
-                Route::get('/{salary}', [SalaryController::class, 'show'])->name('show');
-                Route::put('/{salary}', [SalaryController::class, 'update'])->name('update');
-                Route::delete('/{salary}', [SalaryController::class, 'destroy'])->name('destroy');
-            });
-
-            // Employee salary history
-            Route::get('employees/{employeeUuid}/salaries', [SalaryController::class, 'employeeSalaries'])->name('employees.salaries');
-
-            // Contribution routes
-            Route::prefix('contributions')->name('contributions.')->group(function () {
-                Route::get('/', [ContributionController::class, 'index'])->name('index');
-                Route::post('/', [ContributionController::class, 'store'])->name('store');
-                Route::get('/{contribution}', [ContributionController::class, 'show'])->name('show');
-                Route::put('/{contribution}', [ContributionController::class, 'update'])->name('update');
-                Route::delete('/{contribution}', [ContributionController::class, 'destroy'])->name('destroy');
-            });
-
-            // Employee deduction assignment routes
-            Route::prefix('employees/{employeeUuid}/deductions')->name('employees.deductions.')->group(function () {
-                Route::get('/', [EmployeeDeductionController::class, 'index'])->name('index');
-                Route::post('/', [EmployeeDeductionController::class, 'store'])->name('store');
-                Route::delete('/{deductionUuid}', [EmployeeDeductionController::class, 'destroy'])->name('destroy');
-            });
-
-            // Employee contribution assignment routes
-            Route::prefix('employees/{employeeUuid}/contributions')->name('employees.contributions.')->group(function () {
-                Route::get('/', [EmployeeContributionController::class, 'index'])->name('index');
-                Route::post('/', [EmployeeContributionController::class, 'store'])->name('store');
-                Route::delete('/{contributionUuid}', [EmployeeContributionController::class, 'destroy'])->name('destroy');
-            });
-
-            // Admin attendance routes
-            Route::prefix('attendance')->name('attendance.')->group(function () {
-                Route::post('/{attendance}/fix', [AttendanceFixController::class, 'fix'])->name('fix');
-                Route::post('/{attendance}/resolve', [AttendanceResolveController::class, 'resolve'])->name('resolve');
-                Route::post('/recalculate', [AttendanceManageController::class, 'recalculate'])->name('recalculate');
-                Route::post('/approve', [AttendanceManageController::class, 'approve'])->name('approve');
-                Route::post('/mark-incomplete', [AttendanceManageController::class, 'markIncomplete'])->name('mark-incomplete');
-                Route::post('/lock', [AttendanceManageController::class, 'lock'])->name('lock');
-            });
-            // Admin attendance log routes (separate from attendance routes to avoid conflicts)
-            Route::prefix('attendance')->name('attendance.')->group(function () {
-                Route::put('/logs/{attendanceLog}', [AttendanceManageController::class, 'updateLog'])->name('logs.update');
-            });
-
+                // Salary routes
+                Route::controller(SalaryController::class)->prefix('salaries')->name('salaries.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/{salary}', 'show')->name('show');
+                    Route::put('/{salary}', 'update')->name('update');
+                    Route::delete('/{salary}', 'destroy')->name('destroy');
+                });
+                // Employee salary history
+                Route::controller(SalaryController::class)->group(function () {
+                    Route::get('employees/{employeeUuid}/salaries', 'employeeSalaries')->name('employees.salaries');
+                });
+                // Contribution routes
+                Route::controller(ContributionController::class)->prefix('contributions')->name('contributions.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/{contribution}', 'show')->name('show');
+                    Route::put('/{contribution}', 'update')->name('update');
+                    Route::delete('/{contribution}', 'destroy')->name('destroy');
+                });
+                // Employee deduction assignment routes
+                Route::controller(EmployeeDeductionController::class)->prefix('employees/{employeeUuid}/deductions')->name('employees.deductions.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::delete('/{deductionUuid}', 'destroy')->name('destroy');
+                });
+                // Employee contribution assignment routes
+                Route::controller(EmployeeContributionController::class)->prefix('employees/{employeeUuid}/contributions')->name('employees.contributions.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::delete('/{contributionUuid}', 'destroy')->name('destroy');
+                });
+                // Admin attendance routes
+                Route::controller(AttendanceFixController::class)->prefix('attendance')->name('attendance.')->group(function () {
+                    Route::post('/{attendance}/fix', 'fix')->name('fix');
+                });
+                Route::controller(AttendanceResolveController::class)->prefix('attendance')->name('attendance.')->group(function () {
+                    Route::post('/{attendance}/resolve', 'resolve')->name('resolve');
+                });
+                Route::controller(AttendanceManageController::class)->prefix('attendance')->name('attendance.')->group(function () {
+                    Route::post('/recalculate', 'recalculate')->name('recalculate');
+                    Route::post('/approve', 'approve')->name('approve');
+                    Route::post('/mark-incomplete', 'markIncomplete')->name('mark-incomplete');
+                    Route::post('/lock', 'lock')->name('lock');
+                    Route::put('/logs/{attendanceLog}', 'updateLog')->name('logs.update');
+                });
                 // Attendance Settings routes (admin only)
-                Route::prefix('attendance-settings')->name('attendance-settings.')->group(function () {
-                    Route::get('/', [AttendanceSettingsController::class, 'show'])->name('show');
-                    Route::put('/', [AttendanceSettingsController::class, 'update'])->name('update');
+                Route::controller(AttendanceSettingsController::class)->prefix('attendance-settings')->name('attendance-settings.')->group(function () {
+                    Route::get('/', 'show')->name('show');
+                    Route::put('/', 'update')->name('update');
                 });
             });
         }); // End active.company middleware group
