@@ -9,7 +9,7 @@ import type { Attendance } from '@/types/attendance'
 export const useAttendanceStore = defineStore('attendance', () => {
   const authStore = useAuthStore()
   const employeeUuid = computed(() => authStore.user?.employee?.uuid)
-  const today = computed(() => new Date().toISOString().split('T')[0])
+  const today = computed(() => new Date().toISOString().split('T')[0] ?? '')
 
   // State
   const loading = ref(false)

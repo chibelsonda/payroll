@@ -1,4 +1,225 @@
 
-.container {
-  background-color: #F5F7FB !important;
+:root {
+  color: #1e2d42;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #f5f7fb;
+  color: #1e2d42;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.v-application {
+  background: #f5f7fb !important;
+}
+
+.v-card {
+  border: 1px solid #e7ecf2;
+  box-shadow: 0 8px 24px rgba(29, 45, 66, 0.06) !important;
+}
+
+.v-btn {
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.v-data-table {
+  border: 1px solid #e7ecf2;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.v-data-table thead th {
+  background: #f8fafc !important;
+  color: #617087 !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.v-data-table tbody tr:hover {
+  background: #f8fbff !important;
+}
+
+.v-field--variant-outlined .v-field__outline {
+  color: #dbe3ed;
+}
+
+.v-field--focused .v-field__outline {
+  color: #1976d2 !important;
+}
+
+.v-container.fill-height {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(47, 137, 213, 0.12), transparent 30%),
+    radial-gradient(circle at 88% 82%, rgba(123, 81, 182, 0.1), transparent 28%),
+    #f5f7fb;
+}
+
+.v-container.fill-height > .v-row {
+  width: 100%;
+}
+
+.v-container.fill-height .v-card {
+  border-radius: 20px !important;
+  box-shadow: 0 18px 45px rgba(29, 45, 66, 0.1) !important;
+}
+
+.v-container.fill-height .v-card-text {
+  padding: 32px !important;
+}
+
+.v-container.fill-height .text-h4 {
+  color: #152238;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-brand .brand-mark {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(135deg, #1976d2, #5e35b1);
+  border-radius: 13px;
+  box-shadow: 0 8px 18px rgba(25, 118, 210, 0.24);
+}
+
+.auth-brand .brand-name {
+  color: #152238;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.auth-brand .brand-caption {
+  color: #8290a3;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.auth-card .v-card-title {
+  color: #152238;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.auth-card .v-card-actions {
+  padding: 0 32px 28px;
+}
+
+.profile-page .v-card-title {
+  border-bottom: 1px solid #edf0f4;
+  color: #152238;
+}
+
+.profile-page .v-list-item-title {
+  color: #8290a3;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.profile-page .v-list-item-subtitle {
+  color: #1e2d42 !important;
+  font-size: 0.95rem;
+}
+
+.v-dialog > .v-overlay__content > .v-card,
+.v-navigation-drawer .v-card {
+  border-radius: 16px !important;
+}
+
+.v-dialog .v-card-title {
+  color: #152238;
+  font-weight: 800;
+}
+
+.v-dialog .v-card-actions {
+  border-top: 1px solid #edf0f4;
+  padding: 16px 24px 20px;
+}
+
+.v-data-table-footer {
+  border-top: 1px solid #edf0f4;
+  background: #fbfcfe;
+}
+
+.v-alert {
+  border: 1px solid rgba(29, 45, 66, 0.06);
+}
+
+.v-empty-state {
+  padding: 48px 24px;
+}
+
+.plans-page .eyebrow {
+  color: #7b8798;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.plans-page .text-h4 {
+  color: #152238;
+  letter-spacing: -0.04em;
+}
+
+.payments-page .v-card-title,
+.billing-overview-page .v-card-title {
+  color: #152238;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.payments-page .v-card-subtitle,
+.billing-overview-page .v-card-subtitle {
+  padding-bottom: 18px;
+}
+
+.billing-overview-page .v-card-item {
+  border-bottom: 1px solid #edf0f4;
+}
+
+.billing-overview-page .v-card--variant-outlined {
+  box-shadow: none !important;
+}
+
+@media (max-width: 600px) {
+  .v-container.fill-height .v-card-text {
+    padding: 24px !important;
+  }
 }

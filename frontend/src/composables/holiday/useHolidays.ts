@@ -67,8 +67,8 @@ export function useHolidays() {
     createHoliday: createMutation.mutateAsync,
     updateHoliday: updateMutation.mutateAsync,
     deleteHoliday: deleteMutation.mutateAsync,
-    isCreating: createMutation.isPending.value,
-    isUpdating: updateMutation.isPending.value,
-    isDeleting: deleteMutation.isPending.value,
+    isCreating: createMutation.isPending,
+    isUpdating: updateMutation.isPending,
+    isDeleting: deleteMutation.isPending,
   }
 }

@@ -9,6 +9,7 @@ export const loginSchema = z.object({
     .string()
     .min(1, 'Password is required')
     .min(8, 'Password must be at least 8 characters'),
+  otp: z.string().regex(/^\d{6}$/, 'Enter a valid 6-digit code').optional().or(z.literal('')),
 })
 
 export type LoginFormData = z.infer<typeof loginSchema>

@@ -116,7 +116,7 @@ const isSubmitting = computed(() => attendanceStore.loading)
 
 // Check for auto-corrections in recent logs (from backend)
 watch(() => attendanceStore.logs, (newLogs) => {
-  const today = new Date().toISOString().split('T')[0]
+  const today = new Date().toISOString().split('T')[0] ?? ''
   const recentAutoCorrected = newLogs
     .filter(log => log.log_time.startsWith(today))
     .filter(log => log.is_auto_corrected)

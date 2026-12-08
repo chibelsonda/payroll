@@ -37,18 +37,8 @@ A modern full-stack payroll management system built with Laravel and Vue.js. Thi
 ## 📸 Screenshots
 
 <div align="center">
-  <img src="screenshots/Screenshot1.png" alt="Screenshot 1" width="800"/>
-  <p><em>Screenshot 1</em></p>
-</div>
-
-<div align="center">
-  <img src="screenshots/Screenshot2.png" alt="Screenshot 2" width="800"/>
-  <p><em>Screenshot 2</em></p>
-</div>
-
-<div align="center">
-  <img src="screenshots/Screenshot3.png" alt="Screenshot 3" width="800"/>
-  <p><em>Screenshot 3</em></p>
+  <img src="screenshots/Screenshot1.png" alt="PeopleOps dashboard" width="800"/>
+  <p><em>PeopleOps dashboard</em></p>
 </div>
 
 ## 🛠️ Tech Stack

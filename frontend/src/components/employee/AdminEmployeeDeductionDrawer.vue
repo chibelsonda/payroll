@@ -115,13 +115,13 @@
               :hide-no-data="true"
             >
               <template v-slot:[`item.deduction.type`]="{ item }">
-                <v-chip size="small" :color="item.deduction.type === 'fixed' ? 'primary' : 'secondary'">
-                  {{ item.deduction.type }}
+                <v-chip size="small" :color="item.deduction?.type === 'fixed' ? 'primary' : 'secondary'">
+                  {{ item.deduction?.type }}
                 </v-chip>
               </template>
 
               <template v-slot:[`item.amount`]="{ item }">
-                {{ item.deduction.type === 'fixed' ? formatCurrency(item.amount) : `${item.amount}%` }}
+                {{ item.deduction?.type === 'fixed' ? formatCurrency(item.amount) : `${item.amount}%` }}
               </template>
 
               <template v-slot:[`item.actions`]="{ item }">

@@ -140,7 +140,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useEmployeeContributions, useAssignContribution, useRemoveContribution } from '@/composables'
+import { useEmployeeContributions, useAssignEmployeeContribution, useRemoveEmployeeContribution } from '@/composables'
 import { useContributions } from '@/composables'
 import type { EmployeeContribution } from '@/types/contribution'
 import type { Contribution } from '@/types/contribution'
@@ -166,8 +166,8 @@ const { showNotification } = useNotification()
 // Employee contributions
 const employeeUuidRef = computed(() => props.employeeUuid)
 const { data: employeeContributionsData, isLoading, error, refetch } = useEmployeeContributions(employeeUuidRef)
-const assignMutation = useAssignContribution()
-const removeMutation = useRemoveContribution()
+const assignMutation = useAssignEmployeeContribution()
+const removeMutation = useRemoveEmployeeContribution()
 
 // All contributions
 const { data: contributionsData, isLoading: isContributionsLoading, error: contributionsError } = useContributions(1)

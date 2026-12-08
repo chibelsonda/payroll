@@ -55,10 +55,11 @@ const deleteLoan = async (uuid: string): Promise<void> => {
 }
 
 // Composables
-export const useLoans = (page = 1, keepPreviousData = true) => {
+export const useLoans = (page: number | Ref<number> = 1, keepPreviousData = true) => {
+  const pageValue = typeof page === 'number' ? page : page.value
   return useQuery({
-    queryKey: ['loans', page],
-    queryFn: () => fetchLoans(page),
+    queryKey: ['loans', pageValue],
+    queryFn: () => fetchLoans(pageValue),
     placeholderData: keepPreviousData ? (previousData) => previousData : undefined,
     retry: false,
     // refetchOnMount is true by default (set in main.ts)

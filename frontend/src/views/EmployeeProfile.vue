@@ -1,5 +1,5 @@
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="profile-page pa-0">
     <!-- Header -->
     <v-row>
       <v-col cols="12">
@@ -50,7 +50,7 @@
               <v-list-item v-if="auth.user?.employee?.position" class="px-0">
                 <v-list-item-title class="text-body-2 text-medium-emphasis mb-1">Position</v-list-item-title>
                 <v-list-item-subtitle class="text-body-1 font-weight-medium">
-                  {{ auth.user?.employee?.position?.name || 'N/A' }}
+                  {{ auth.user?.employee?.position?.title || 'N/A' }}
                 </v-list-item-subtitle>
               </v-list-item>
             </v-list>
@@ -226,7 +226,7 @@
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotification } from '@/composables'
-import apiAxios, { webAxios } from '@/lib/axios'
+import apiAxios from '@/lib/axios'
 import { useQueryClient } from '@tanstack/vue-query'
 import type { User } from '@/types/user'
 
@@ -297,9 +297,6 @@ const handleUpload = async () => {
   uploadError.value = null
 
   try {
-    // Get CSRF cookie first (required for Sanctum)
-    await webAxios.get('/sanctum/csrf-cookie')
-
     // Create FormData
     const formData = new FormData()
     formData.append('avatar', selectedFile.value)

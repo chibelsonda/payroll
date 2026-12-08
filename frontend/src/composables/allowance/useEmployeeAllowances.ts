@@ -72,8 +72,8 @@ export function useEmployeeAllowances(employeeUuid?: string) {
     createEmployeeAllowance: createMutation.mutateAsync,
     updateEmployeeAllowance: updateMutation.mutateAsync,
     deleteEmployeeAllowance: deleteMutation.mutateAsync,
-    isCreating: createMutation.isPending.value,
-    isUpdating: updateMutation.isPending.value,
-    isDeleting: deleteMutation.isPending.value,
+    isCreating: createMutation.isPending,
+    isUpdating: updateMutation.isPending,
+    isDeleting: deleteMutation.isPending,
   }
 }

@@ -18,6 +18,18 @@ const router = createRouter({
       meta: { guest: true },
     },
     {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('../views/ForgotPassword.vue'),
+      meta: { guest: true, skipCompanyCheck: true },
+    },
+    {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: () => import('../views/ResetPassword.vue'),
+      meta: { guest: true, skipCompanyCheck: true },
+    },
+    {
       path: '/billing/success',
       name: 'billing-success',
       component: () => import('../views/BillingSuccess.vue'),
@@ -383,7 +395,7 @@ const router = createRouter({
     {
       path: '/employee',
       component: DashboardLayout,
-      meta: { requiresAuth: true, role: 'employee' },
+      meta: { requiresAuth: true, role: ['employee', 'hr', 'payroll'] },
       props: {
         title: 'Employee Dashboard',
         appBarTitle: 'Payroll System - Employee',
@@ -435,7 +447,8 @@ router.beforeEach(async (to, from, next) => {
   }
 
   // Check role-based access
-  if (to.meta.role && auth.user && auth.user.role !== to.meta.role) {
+  const allowedRoles = Array.isArray(to.meta.role) ? to.meta.role : [to.meta.role]
+  if (to.meta.role && auth.user && !allowedRoles.includes(auth.user.role)) {
     // Redirect to appropriate dashboard based on user's role
     if (auth.user.role === 'owner') {
       next('/owner')

@@ -22,6 +22,8 @@ class DatabaseSeeder extends Seeder
             CompanySeeder::class,
             DepartmentSeeder::class,
             PositionSeeder::class,
+            PlanSeeder::class,
+            ScreenshotDemoSeeder::class,
         ]);
     }
 }

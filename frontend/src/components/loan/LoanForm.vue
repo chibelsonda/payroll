@@ -120,8 +120,8 @@ const balanceField = createField('balance')
 watch(() => props.loan, (loan) => {
   if (loan) {
     setFieldValue('employee_uuid', loan.employee?.uuid || loan.employee_uuid || '')
-    setFieldValue('amount', loan.amount || '')
-    setFieldValue('balance', loan.balance || loan.amount || '')
+    setFieldValue('amount', String(loan.amount ?? ''))
+    setFieldValue('balance', String(loan.balance ?? loan.amount ?? ''))
     setFieldValue('start_date', loan.start_date || '')
   } else {
     resetForm()

@@ -1,9 +1,15 @@
 <template>
-  <div>
+  <div class="admin-dashboard">
     <!-- Welcome Header -->
-    <div class="mb-6">
-      <h1 class="text-h4 font-weight-bold mb-2">Welcome back, {{ auth.user?.first_name }}!</h1>
-      <p class="text-body-1 text-medium-emphasis">Here's what's happening with your payroll system today.</p>
+    <div class="dashboard-hero mb-7">
+      <div>
+        <div class="eyebrow">System overview</div>
+        <h1 class="dashboard-title">Welcome back, {{ auth.user?.first_name }}.</h1>
+        <p class="dashboard-subtitle">Here’s what’s happening across your payroll workspace today.</p>
+      </div>
+      <v-btn to="/admin/employees" color="primary" rounded="lg" prepend-icon="mdi-account-plus-outline">
+        Add employee
+      </v-btn>
     </div>
 
     <!-- Loading State -->
@@ -30,9 +36,8 @@
         <!-- Employees Card -->
         <v-col cols="12" md="6" lg="4">
           <v-card
-            class="stat-card"
-            elevation="2"
-            rounded="lg"
+            class="stat-card polished-stat-card"
+            rounded="xl"
             :class="{ 'stat-card-employees': true }"
           >
             <v-card-text class="pa-6">
@@ -70,9 +75,8 @@
         <!-- Quick Actions Card -->
         <v-col cols="12" md="6" lg="4">
           <v-card
-            class="stat-card"
-            elevation="2"
-            rounded="lg"
+            class="stat-card polished-stat-card"
+            rounded="xl"
           >
             <v-card-title class="text-h6 font-weight-medium pb-2">
               Quick Actions
@@ -102,9 +106,8 @@
         <!-- System Status Card -->
         <v-col cols="12" md="6" lg="4">
           <v-card
-            class="stat-card"
-            elevation="2"
-            rounded="lg"
+            class="stat-card polished-stat-card"
+            rounded="xl"
           >
             <v-card-title class="text-h6 font-weight-medium pb-2">
               System Status
@@ -145,13 +148,58 @@ const { data: employeesData, isLoading: employeesLoading, error: employeesError,
 const isLoading = computed(() => employeesLoading.value)
 const error = computed(() => employeesError.value)
 
-const employeesCount = computed(() => employeesData.value?.data?.length || 0)
+const employeesCount = computed(() => employeesData.value?.meta?.total ?? employeesData.value?.data?.length ?? 0)
 </script>
 
 <style scoped>
 .stat-card {
   transition: transform 0.2s, box-shadow 0.2s;
   height: 100%;
+}
+
+.admin-dashboard .dashboard-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.admin-dashboard .eyebrow {
+  color: #7b8798;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-dashboard .dashboard-title {
+  margin: 8px 0 5px;
+  color: #152238;
+  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.admin-dashboard .dashboard-subtitle {
+  margin: 0;
+  color: #6d7b8d;
+}
+
+.admin-dashboard .polished-stat-card {
+  border: 1px solid #e7ecf2;
+  box-shadow: 0 8px 24px rgba(29, 45, 66, 0.06) !important;
+}
+
+.admin-dashboard .polished-stat-card :deep(.v-card-title) {
+  color: #152238;
+  font-weight: 750;
+}
+
+@media (max-width: 600px) {
+  .admin-dashboard .dashboard-hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 .stat-card:hover {

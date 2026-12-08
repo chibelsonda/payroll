@@ -1,11 +1,20 @@
 <template>
-  <v-container class="fill-height" fluid>
+  <v-container class="auth-page fill-height" fluid>
     <v-row align="center" justify="center">
       <v-col cols="12" sm="10" md="5" lg="3" xl="3">
-        <v-card class="elevation-2" rounded="lg">
+        <v-card class="auth-card" rounded="xl">
           <v-card-text class="pa-8">
 
-            <div class="text-h4 font-weight-medium mb-6 text-center">Sign Up</div>
+            <div class="auth-brand mb-7">
+              <div class="brand-mark"><v-icon size="22">mdi-chart-box-outline</v-icon></div>
+              <div>
+                <div class="brand-name">PeopleOps</div>
+                <div class="brand-caption">HR & Payroll</div>
+              </div>
+            </div>
+
+            <div class="text-h4 font-weight-medium mb-2">Create your account</div>
+            <div class="text-body-2 text-medium-emphasis mb-6">Set up your workspace in a few minutes.</div>
 
             <v-form @submit="onSubmit">
               <!-- Personal Information Section -->
@@ -137,7 +146,6 @@ import { useRouter, useRoute } from 'vue-router'
 import { useNotification } from '@/composables'
 import { useZodForm } from '@/composables'
 import { registerSchema, type RegisterFormData } from '@/validation'
-import { webAxios } from '@/lib/axios'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -236,16 +244,8 @@ const onSubmit = handleSubmit(async (values: unknown) => {
     await auth.register(formData)
     notification.showSuccess('Registration successful. Please verify your email.')
 
-    // CRITICAL: Ensure session is properly established
-    // Fetch CSRF cookie to ensure session cookie is set
-    try {
-      await webAxios.get('/sanctum/csrf-cookie')
-      await new Promise(resolve => setTimeout(resolve, 200))
-    } catch {
-      // If CSRF cookie fetch fails, continue anyway
-    }
-
-    // Try to load the session user (best effort, don't block)
+    // The API response includes a bearer token, so protected API calls are
+    // available immediately without relying on an unregistered CSRF route.
     await auth.fetchUser().catch(() => undefined)
 
     // Check if there's a redirect query parameter (e.g., from invitation link)

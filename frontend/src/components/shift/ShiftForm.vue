@@ -147,6 +147,7 @@ defineExpose({
   handleSubmit: handleFormSubmit,
   isSubmitting,
   isValid,
+  resetForm,
   values: computed(() => ({
     name: createField('name').modelValue.value,
     start_time: createField('start_time').modelValue.value,

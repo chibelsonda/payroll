@@ -1,5 +1,5 @@
 <template>
-  <v-container class="fill-height" fluid>
+  <v-container class="auth-page fill-height" fluid>
     <v-row align="center" justify="center">
       <v-col cols="12" sm="10" md="6" lg="5" xl="4">
         <v-card class="elevation-2" rounded="lg">
@@ -162,7 +162,7 @@ const handleSubmit = baseHandleSubmit(async (values: unknown) => {
       await router.push('/employee')
     }
   } catch (error: unknown) {
-    const err = error as { response?: { data?: { errors?: Record<string, string | string[]>; message?: string } } }
+    const err = error as { response?: { status?: number; data?: { errors?: Record<string, string | string[]>; message?: string } } }
     if (err?.response?.data?.errors) {
       setServerErrors(err.response.data.errors)
     }

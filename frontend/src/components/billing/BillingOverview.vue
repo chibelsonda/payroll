@@ -1,11 +1,12 @@
 <template>
-  <v-container fluid class="px-4 py-4">
+  <v-container fluid class="billing-overview-page pa-0">
     <v-row>
       <v-col cols="12">
-        <v-card elevation="2" rounded="lg">
-          <v-card-title class="px-4 py-3">
-            <h1 class="text-h6 font-weight-bold">Billing & Subscription</h1>
-          </v-card-title>
+        <v-card rounded="xl">
+          <v-card-item class="px-6 pt-5">
+            <v-card-title class="px-0">Billing & subscription</v-card-title>
+            <v-card-subtitle class="px-0">Manage your plan, renewal dates, and payment history.</v-card-subtitle>
+          </v-card-item>
 
           <v-divider></v-divider>
 

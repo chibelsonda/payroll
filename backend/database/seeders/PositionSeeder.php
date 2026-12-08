@@ -37,11 +37,10 @@ class PositionSeeder extends Seeder
             $positions = $positionsByDepartment[$departmentName] ?? ['Manager', 'Officer', 'Specialist'];
 
             foreach ($positions as $positionTitle) {
-                Position::create([
-                    'uuid' => (string) Str::uuid(),
-                    'department_id' => $department->id,
-                    'title' => $positionTitle,
-                ]);
+                Position::firstOrCreate(
+                    ['department_id' => $department->id, 'title' => $positionTitle],
+                    ['uuid' => (string) Str::uuid()]
+                );
             }
         }
     }

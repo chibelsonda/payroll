@@ -18,16 +18,19 @@ export function usePayrollSummaryReport(startDate: Ref<string> | string, endDate
   })
 }
 
-export function useTaxReport(startDate: string, endDate: string, enabled = true) {
+export function useTaxReport(startDate: Ref<string> | string, endDate: Ref<string> | string, enabled = true) {
+  const startDateValue = typeof startDate === 'string' ? startDate : startDate.value
+  const endDateValue = typeof endDate === 'string' ? endDate : endDate.value
+
   return useQuery({
-    queryKey: ['reports', 'tax', startDate, endDate],
+    queryKey: ['reports', 'tax', startDateValue, endDateValue],
     queryFn: async () => {
-      const response = await apiAxios.get<{ data: TaxReportEntry[] }>('/reports/tax', {
-        params: { start_date: startDate, end_date: endDate },
+      const response = await apiAxios.get<{ data: TaxReportEntry[] }>('/reports/tax-report', {
+        params: { start_date: startDateValue, end_date: endDateValue },
       })
       return response.data.data
     },
-    enabled: enabled && !!startDate && !!endDate,
+    enabled: enabled && !!startDateValue && !!endDateValue,
   })
 }
 

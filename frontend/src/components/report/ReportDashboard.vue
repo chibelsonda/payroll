@@ -1,17 +1,18 @@
 <template>
-  <v-container fluid class="px-4 py-4">
+  <v-container fluid class="report-page pa-0">
     <v-row>
       <v-col cols="12">
-        <v-card elevation="2" rounded="lg">
-          <v-card-title class="px-4 py-3">
-            <h1 class="text-h6 font-weight-bold mb-0">Reports Dashboard</h1>
-          </v-card-title>
+        <v-card rounded="xl">
+          <v-card-item class="report-header px-6 pt-5">
+            <v-card-title class="px-0">Reports dashboard</v-card-title>
+            <v-card-subtitle class="px-0">Review payroll costs and statutory contributions for a selected period.</v-card-subtitle>
+          </v-card-item>
 
           <v-divider></v-divider>
 
-          <v-card-text class="pa-4">
+          <v-card-text class="px-6 pb-6 pt-4">
             <!-- Date Range Selector -->
-            <v-row class="mb-4">
+            <v-row class="report-filters mb-5">
               <v-col cols="12" md="4">
                 <v-text-field
                   v-model="startDate"
@@ -35,6 +36,7 @@
               <v-col cols="12" md="4" class="d-flex align-center">
                 <v-btn
                   color="primary"
+                  rounded="lg"
                   prepend-icon="mdi-filter"
                   @click="loadReports"
                   :disabled="!startDate || !endDate"
@@ -45,7 +47,7 @@
             </v-row>
 
             <!-- Tabs for different reports -->
-            <v-tabs v-model="activeTab" color="primary" class="mb-4">
+            <v-tabs v-model="activeTab" color="primary" class="report-tabs mb-5">
               <v-tab value="summary">Payroll Summary</v-tab>
               <v-tab value="tax">Tax Report</v-tab>
               <v-tab value="contributions">Contributions Report</v-tab>
@@ -74,13 +76,13 @@
                     <v-col cols="12" md="4">
                       <v-card variant="outlined" class="pa-4">
                         <div class="text-caption text-medium-emphasis mb-1">Total Payroll Runs</div>
-                        <div class="text-h5 font-weight-bold">{{ summaryData.total_payroll_runs }}</div>
+                        <div class="text-h5 font-weight-bold">{{ summaryData.total_payroll_runs ?? 0 }}</div>
                       </v-card>
                     </v-col>
                     <v-col cols="12" md="4">
                       <v-card variant="outlined" class="pa-4">
                         <div class="text-caption text-medium-emphasis mb-1">Total Employees Paid</div>
-                        <div class="text-h5 font-weight-bold">{{ summaryData.total_employees_paid }}</div>
+                        <div class="text-h5 font-weight-bold">{{ summaryData.total_employees_paid ?? 0 }}</div>
                       </v-card>
                     </v-col>
                     <v-col cols="12" md="4">
@@ -227,8 +229,8 @@ const today = new Date()
 const firstDay = new Date(today.getFullYear(), today.getMonth(), 1)
 const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0)
 
-startDate.value = firstDay.toISOString().split('T')[0]
-endDate.value = lastDay.toISOString().split('T')[0]
+startDate.value = firstDay.toISOString().split('T')[0] ?? ''
+endDate.value = lastDay.toISOString().split('T')[0] ?? ''
 
 const enabled = computed(() => !!startDate.value && !!endDate.value)
 
@@ -264,11 +266,14 @@ const loadReports = () => {
   }
 }
 
-const formatCurrency = (amount: number) => {
+const formatCurrency = (amount: number | null | undefined) => {
+  const value = Number(amount)
+  if (!Number.isFinite(value)) return '0.00'
+
   return new Intl.NumberFormat('en-PH', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount)
+  }).format(value)
 }
 
 const taxHeaders = [
@@ -290,3 +295,42 @@ const contributionsHeaders = [
   { title: 'Total Contributions', key: 'total_contributions' },
 ]
 </script>
+
+<style scoped>
+.report-header {
+  border-bottom: 1px solid #edf0f4;
+}
+
+.report-header :deep(.v-card-title) {
+  color: #152238;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.report-filters {
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #edf0f4;
+  border-radius: 12px;
+}
+
+.report-tabs :deep(.v-tab) {
+  min-width: auto;
+  margin-right: 18px;
+  padding-inline: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.report-summary :deep(.v-card) {
+  min-height: 104px;
+  border-color: #e7ecf2;
+  box-shadow: none !important;
+}
+
+.report-summary :deep(.text-h5) {
+  color: #152238;
+  letter-spacing: -0.02em;
+}
+</style>

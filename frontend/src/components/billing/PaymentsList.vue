@@ -1,11 +1,12 @@
 <template>
-  <v-container fluid class="px-4 py-4">
+  <v-container fluid class="payments-page pa-0">
     <v-row>
       <v-col cols="12">
-        <v-card elevation="2" rounded="lg">
-          <v-card-title class="px-4 py-3">
-            <h1 class="text-h6 font-weight-bold">Payment History</h1>
-          </v-card-title>
+        <v-card rounded="xl">
+          <v-card-item class="px-6 pt-5">
+            <v-card-title class="px-0">Payment history</v-card-title>
+            <v-card-subtitle class="px-0">Review charges, payment methods, and refund activity.</v-card-subtitle>
+          </v-card-item>
 
           <v-divider></v-divider>
 
@@ -71,6 +72,20 @@
                 </v-chip>
               </template>
 
+              <template v-slot:item.actions="{ item }">
+                <v-btn
+                  v-if="item.status === 'paid' && !item.is_refunded"
+                  size="small"
+                  color="error"
+                  variant="text"
+                  prepend-icon="mdi-cash-refund"
+                  @click="openRefund(item)"
+                >
+                  Refund
+                </v-btn>
+                <span v-else class="text-caption text-medium-emphasis">-</span>
+              </template>
+
               <template v-slot:item.paid_at="{ item }">
                 {{ item.paid_at ? new Date(item.paid_at).toLocaleString() : '-' }}
               </template>
@@ -84,11 +99,29 @@
       </v-col>
     </v-row>
   </v-container>
+
+  <v-dialog v-model="refundDialog" max-width="480">
+    <v-card>
+      <v-card-title>Refund payment</v-card-title>
+      <v-card-text>
+        <p class="text-body-2 mb-4">
+          This will request a refund from the payment provider and record it in the audit trail.
+        </p>
+        <v-text-field v-model="refundReason" label="Reason" variant="outlined" />
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="refundDialog = false" :disabled="isRefunding">Cancel</v-btn>
+        <v-btn color="error" :loading="isRefunding" @click="submitRefund">Refund payment</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { usePayments } from '@/composables/billing/useBilling'
+import { usePayments, useRefundPayment } from '@/composables/billing/useBilling'
+import { useNotification } from '@/composables'
 import type { Payment } from '@/types/billing'
 
 const page = ref(1)
@@ -103,6 +136,7 @@ const headers = [
   { title: 'Status', key: 'status', sortable: true },
   { title: 'Paid At', key: 'paid_at', sortable: true },
   { title: 'Created At', key: 'created_at', sortable: true },
+  { title: 'Actions', key: 'actions', sortable: false },
 ]
 
 const getMethodColor = (method: string) => {
@@ -120,7 +154,36 @@ const getStatusColor = (status: string) => {
     pending: 'warning',
     failed: 'error',
     expired: 'error',
+    cancelled: 'grey',
+    refunded: 'info',
   }
   return colors[status.toLowerCase()] || 'grey'
+}
+
+const refundDialog = ref(false)
+const refundReason = ref('requested_by_customer')
+const selectedPayment = ref<Payment | null>(null)
+const { mutateAsync: refundPayment, isPending: isRefunding } = useRefundPayment()
+const notification = useNotification()
+
+const openRefund = (payment: Payment) => {
+  selectedPayment.value = payment
+  refundReason.value = 'requested_by_customer'
+  refundDialog.value = true
+}
+
+const submitRefund = async () => {
+  if (!selectedPayment.value) return
+  try {
+    await refundPayment({
+      reference_id: selectedPayment.value.provider_reference_id || selectedPayment.value.uuid,
+      reason: refundReason.value || undefined,
+    })
+    refundDialog.value = false
+    notification.showSuccess('Payment refunded successfully.')
+  } catch (err: unknown) {
+    const response = err as { response?: { data?: { message?: string } } }
+    notification.showError(response.response?.data?.message || 'Unable to refund this payment.')
+  }
 }
 </script>

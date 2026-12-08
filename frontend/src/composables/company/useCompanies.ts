@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
-import apiAxios, { webAxios } from '@/lib/axios'
+import apiAxios from '@/lib/axios'
 import type { Company } from '@/types/company'
 
 export interface CreateCompanyData {
@@ -33,9 +33,6 @@ export function useCreateCompany() {
 
   return useMutation({
     mutationFn: async (data: CreateCompanyData) => {
-      // Get CSRF cookie first (required for Sanctum)
-      await webAxios.get('/sanctum/csrf-cookie')
-      // Then make the POST request
       return apiAxios.post<{ data: Company }>('/companies', data).then((res) => res.data.data)
     },
     onSuccess: () => {

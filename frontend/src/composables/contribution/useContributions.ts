@@ -66,10 +66,11 @@ const removeEmployeeContribution = async (employeeUuid: string, contributionUuid
 }
 
 // Composables
-export const useContributions = (page = 1, keepPreviousData = true) => {
+export const useContributions = (page: number | Ref<number> = 1, keepPreviousData = true) => {
+  const pageValue = typeof page === 'number' ? page : page.value
   return useQuery({
-    queryKey: ['contributions', page],
-    queryFn: () => fetchContributions(page),
+    queryKey: ['contributions', pageValue],
+    queryFn: () => fetchContributions(pageValue),
     placeholderData: keepPreviousData ? (previousData) => previousData : undefined,
     retry: false,
     // refetchOnMount is true by default (set in main.ts)

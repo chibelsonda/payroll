@@ -32,7 +32,7 @@ export interface Payment {
   checkout_url?: string
   amount: number
   currency: string
-  status: 'pending' | 'paid' | 'failed' | 'expired'
+  status: 'pending' | 'paid' | 'failed' | 'expired' | 'cancelled' | 'refunded'
   paid_at?: string
   metadata?: Record<string, any>
   subscription?: Subscription
@@ -40,6 +40,9 @@ export interface Payment {
   company_uuid?: string
   is_paid: boolean
   is_pending: boolean
+  is_refunded?: boolean
+  refunded_at?: string
+  refund_reason?: string
   created_at: string
   updated_at: string
 }

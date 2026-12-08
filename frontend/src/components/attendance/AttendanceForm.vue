@@ -150,7 +150,7 @@
 import { ref, computed, watch } from 'vue'
 import { useZodForm } from '@/composables'
 import { z } from 'zod'
-import { useCreateAttendance, useUpdateAttendance, useAttendance } from '@/composables'
+import { useCreateAttendanceLog, useAttendance } from '@/composables'
 import { useEmployees } from '@/composables'
 import { useNotification } from '@/composables'
 
@@ -166,8 +166,7 @@ const emit = defineEmits<{
 }>()
 
 const { showNotification } = useNotification()
-const createMutation = useCreateAttendance()
-const updateMutation = useUpdateAttendance()
+const createMutation = useCreateAttendanceLog()
 const { data: employeesData } = useEmployees()
 
 const employees = computed(() => {
@@ -204,20 +203,21 @@ const dateField = createField('date')
 const timeInField = createField('time_in')
 const timeOutField = createField('time_out')
 const hoursWorkedField = createField('hours_worked')
+const today = new Date().toISOString().split('T')[0] ?? ''
 
 watch(() => props.modelValue, (newVal) => {
   if (newVal && props.attendanceUuid && attendanceData.value) {
     // Load attendance data for editing
     const attendance = attendanceData.value
     setFieldValue('employee_uuid', attendance.employee?.uuid || attendance.employee_uuid || '')
-    setFieldValue('date', attendance.date || new Date().toISOString().split('T')[0])
+    setFieldValue('date', String(attendance.date || today))
     setFieldValue('time_in', attendance.time_in || '')
     setFieldValue('time_out', attendance.time_out || '')
     setFieldValue('hours_worked', attendance.hours_worked || '')
   } else if (newVal) {
     // Reset form for new attendance
     setFieldValue('employee_uuid', '')
-    setFieldValue('date', new Date().toISOString().split('T')[0])
+    setFieldValue('date', String(today))
     setFieldValue('time_in', '')
     setFieldValue('time_out', '')
     setFieldValue('hours_worked', '')
@@ -228,7 +228,7 @@ watch(attendanceData, (attendance) => {
   if (attendance && props.attendanceUuid && props.modelValue) {
     // Load attendance data when it becomes available
     setFieldValue('employee_uuid', attendance.employee?.uuid || attendance.employee_uuid || '')
-    setFieldValue('date', attendance.date || new Date().toISOString().split('T')[0])
+    setFieldValue('date', String(attendance.date || today))
     setFieldValue('time_in', attendance.time_in || '')
     setFieldValue('time_out', attendance.time_out || '')
     setFieldValue('hours_worked', attendance.hours_worked || '')
@@ -237,24 +237,42 @@ watch(attendanceData, (attendance) => {
 
 const onSubmit = handleSubmit(async (values) => {
   try {
-    const payload = {
-      employee_uuid: values.employee_uuid,
-      date: values.date,
-      time_in: values.time_in || undefined,
-      time_out: values.time_out || undefined,
-      hours_worked: values.hours_worked ? parseFloat(values.hours_worked) : undefined,
+    if (isEdit.value) {
+      showNotification('Attendance summaries are generated from logs. Edit the source logs from the attendance timeline.', 'info')
+      return
     }
 
-    if (isEdit.value && props.attendanceUuid) {
-      await updateMutation.mutateAsync({
-        uuid: props.attendanceUuid,
-        data: payload,
-      })
-      showNotification('Attendance record updated successfully', 'success')
-    } else {
-      await createMutation.mutateAsync(payload)
-      showNotification('Attendance record created successfully', 'success')
+    const logs = [
+      values.time_in ? { type: 'IN' as const, log_time: `${values.date}T${values.time_in}` } : null,
+      values.time_out ? { type: 'OUT' as const, log_time: `${values.date}T${values.time_out}` } : null,
+    ].filter((log): log is { type: 'IN' | 'OUT'; log_time: string } => !!log)
+
+    if (logs.length === 0) {
+      showNotification('Enter a time in or time out value.', 'error')
+      return
     }
+
+    const firstLog = logs[0]
+    if (!firstLog) {
+      showNotification('Enter a time in or time out value.', 'error')
+      return
+    }
+
+    const payload = {
+      employee_uuid: values.employee_uuid,
+      type: firstLog.type,
+      log_time: firstLog.log_time,
+    }
+
+    await createMutation.mutateAsync(payload)
+    if (logs[1]) {
+      await createMutation.mutateAsync({
+        employee_uuid: values.employee_uuid,
+        type: logs[1].type,
+        log_time: logs[1].log_time,
+      })
+    }
+    showNotification('Attendance logs created successfully', 'success')
     emit('success')
     emit('update:modelValue', false)
   } catch (error: unknown) {

@@ -230,8 +230,8 @@ const handleFormSubmit = async () => {
           type: values.type,
           description: values.description,
           amount: values.amount,
-          effective_from: values.effective_from,
-          effective_to: values.effective_to,
+          effective_from: values.effective_from ?? undefined,
+          effective_to: values.effective_to ?? undefined,
         },
       })
     } else {
@@ -240,8 +240,8 @@ const handleFormSubmit = async () => {
         type: values.type,
         description: values.description,
         amount: values.amount,
-        effective_from: values.effective_from,
-        effective_to: values.effective_to,
+        effective_from: values.effective_from ?? undefined,
+        effective_to: values.effective_to ?? undefined,
       })
     }
     closeDrawer()

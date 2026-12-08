@@ -1,6 +1,6 @@
 <template>
-  <v-container class="fill-height d-flex align-center justify-center" fluid>
-    <v-card max-width="520" class="pa-6" elevation="3">
+  <v-container class="auth-page fill-height d-flex align-center justify-center" fluid>
+    <v-card max-width="520" class="auth-card pa-6" rounded="xl">
       <v-card-title class="text-h6 font-weight-bold mb-2">
         Verify your email
       </v-card-title>

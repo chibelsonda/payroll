@@ -1,11 +1,12 @@
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="employee-dashboard pa-0">
     <!-- Welcome Header -->
     <v-row>
       <v-col cols="12">
-        <div class="text-h4 font-weight-bold mb-2">Welcome back, {{ fullName }}!</div>
-        <div class="text-body-1 text-medium-emphasis mb-6">
-          Here's your dashboard overview for today.
+        <div class="eyebrow">Employee workspace</div>
+        <div class="dashboard-title">Welcome back, {{ fullName }}.</div>
+        <div class="dashboard-subtitle mb-7">
+          Here’s your attendance and profile overview for today.
         </div>
       </v-col>
     </v-row>
@@ -15,9 +16,8 @@
       <!-- Today's Status Card -->
       <v-col cols="12" sm="6" md="4">
         <v-card
-          class="stat-card"
-          elevation="2"
-          rounded="lg"
+          class="stat-card polished-stat-card"
+          rounded="xl"
         >
           <v-card-text class="pa-4">
             <div class="d-flex align-center justify-space-between mb-3">
@@ -45,9 +45,8 @@
       <!-- Employee Info Card -->
       <v-col cols="12" sm="6" md="4">
         <v-card
-          class="stat-card"
-          elevation="2"
-          rounded="lg"
+          class="stat-card polished-stat-card"
+          rounded="xl"
         >
           <v-card-text class="pa-4">
             <div class="d-flex align-center justify-space-between mb-3">
@@ -65,9 +64,8 @@
       <!-- Quick Actions Card -->
       <v-col cols="12" sm="6" md="4">
         <v-card
-          class="stat-card"
-          elevation="2"
-          rounded="lg"
+          class="stat-card polished-stat-card"
+          rounded="xl"
         >
           <v-card-title class="text-h6 font-weight-medium pb-2">
             Quick Actions
@@ -98,7 +96,7 @@
     <!-- Today's Attendance Summary -->
     <v-row class="mt-2">
       <v-col cols="12" md="8">
-        <v-card elevation="2" rounded="lg">
+        <v-card rounded="xl" class="polished-panel">
           <v-card-title class="px-4 py-3">
             <div class="d-flex align-center">
               <v-icon class="me-2" color="primary">mdi-calendar-today</v-icon>
@@ -168,7 +166,7 @@
 
       <!-- Profile Card -->
       <v-col cols="12" md="4">
-        <v-card elevation="2" rounded="lg">
+        <v-card rounded="xl" class="polished-panel">
           <v-card-title class="px-4 py-3">
             <div class="d-flex align-center">
               <v-icon class="me-2" color="primary">mdi-account</v-icon>
@@ -326,6 +324,38 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.employee-dashboard .eyebrow {
+  color: #7b8798;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.employee-dashboard .dashboard-title {
+  margin: 8px 0 5px;
+  color: #152238;
+  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+.employee-dashboard .dashboard-subtitle {
+  color: #6d7b8d;
+  font-size: 0.98rem;
+}
+
+.employee-dashboard .polished-stat-card,
+.employee-dashboard .polished-panel {
+  border: 1px solid #e7ecf2;
+  box-shadow: 0 8px 24px rgba(29, 45, 66, 0.06) !important;
+}
+
+.employee-dashboard .polished-panel :deep(.v-card-title) {
+  color: #152238;
+}
+
 .stat-card {
   transition: transform 0.2s, box-shadow 0.2s;
   height: 100%;

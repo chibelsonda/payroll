@@ -86,7 +86,8 @@ export function createMountOptions(
           e.preventDefault()
           e.stopPropagation()
           // In Vue 3, event handlers are in $attrs with 'on' prefix
-          const onSubmit = this.$attrs.onSubmit || (this.$attrs as { onSubmit?: (e: Event) => void }).onSubmit
+          const attrs = (this as any).$attrs as { onSubmit?: (e: Event) => void }
+          const onSubmit = attrs.onSubmit
           if (onSubmit && typeof onSubmit === 'function') {
             onSubmit(e)
           }
@@ -149,7 +150,7 @@ export function createMountOptions(
 }
 
 /**
- * Mocks axios instances (apiAxios and webAxios)
+ * Mocks the API axios instance.
  */
 export function mockAxios() {
   const mockGet = vi.fn()
@@ -165,19 +166,12 @@ export function mockAxios() {
     },
   }
 
-  const webAxiosMock = {
-    get: mockGet,
-    post: mockPost,
-  }
-
   vi.mock('@/lib/axios', () => ({
     default: apiAxiosMock,
-    webAxios: webAxiosMock,
   }))
 
   return {
     apiAxios: apiAxiosMock,
-    webAxios: webAxiosMock,
     mockGet,
     mockPost,
   }

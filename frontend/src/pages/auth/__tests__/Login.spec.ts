@@ -137,7 +137,7 @@ describe('Login.vue', () => {
   })
 
   describe('API Calls', () => {
-    it('calls /sanctum/csrf-cookie before login', async () => {
+    it('submits credentials through the API authentication flow', async () => {
       const wrapper = mount(Login, createMountOptions())
 
       // Set form values and wait for v-model to update
@@ -160,7 +160,7 @@ describe('Login.vue', () => {
       }
 
       mockGet
-        .mockResolvedValueOnce({}) // CSRF cookie
+        .mockResolvedValueOnce({}) // API response
         .mockResolvedValueOnce({ data: { data: mockUser } }) // Get user
 
       mockPost.mockResolvedValue({})
@@ -178,7 +178,7 @@ describe('Login.vue', () => {
       expect(form.exists()).toBe(true)
     })
 
-    it('calls /login endpoint with credentials', async () => {
+    it('submits credentials to the /auth/login endpoint', async () => {
       const wrapper = mount(Login, createMountOptions())
 
       // Set form values
@@ -201,7 +201,7 @@ describe('Login.vue', () => {
       }
 
       mockGet
-        .mockResolvedValueOnce({}) // CSRF cookie
+        .mockResolvedValueOnce({}) // API response
         .mockResolvedValueOnce({ data: { data: mockUser } }) // Get user
 
       mockPost.mockResolvedValue({})

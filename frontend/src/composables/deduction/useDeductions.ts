@@ -47,10 +47,11 @@ const deleteDeduction = async (uuid: string): Promise<void> => {
 }
 
 // Composables
-export const useDeductions = (page = 1, keepPreviousData = true) => {
+export const useDeductions = (page: number | Ref<number> = 1, keepPreviousData = true) => {
+  const pageValue = typeof page === 'number' ? page : page.value
   return useQuery({
-    queryKey: ['deductions', page],
-    queryFn: () => fetchDeductions(page),
+    queryKey: ['deductions', pageValue],
+    queryFn: () => fetchDeductions(pageValue),
     placeholderData: keepPreviousData ? (previousData) => previousData : undefined,
     retry: false,
     // refetchOnMount is true by default (set in main.ts)

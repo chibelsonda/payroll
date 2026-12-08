@@ -222,7 +222,7 @@ const handleFormSubmit = async () => {
           date: values.date,
           type: values.type,
           is_recurring: values.is_recurring,
-          description: values.description,
+          description: values.description ?? undefined,
         },
       })
     } else {
@@ -231,7 +231,7 @@ const handleFormSubmit = async () => {
         date: values.date,
         type: values.type,
         is_recurring: values.is_recurring,
-        description: values.description,
+        description: values.description ?? undefined,
       })
     }
     closeDrawer()

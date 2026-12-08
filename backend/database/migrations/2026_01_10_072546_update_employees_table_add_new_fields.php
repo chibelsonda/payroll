@@ -15,7 +15,10 @@ return new class extends Migration
         // employee_id is removed by the following migration. Make it nullable
         // while its values are copied into employee_no.
         DB::statement('ALTER TABLE employees ALTER COLUMN employee_id DROP NOT NULL');
-        DB::statement('DROP INDEX IF EXISTS students_student_id_unique');
+        // PostgreSQL represents the original student_id unique index as a
+        // table constraint after the students table is renamed. Drop the
+        // constraint rather than the dependent index directly.
+        DB::statement('ALTER TABLE employees DROP CONSTRAINT IF EXISTS students_student_id_unique');
         
         Schema::table('employees', function (Blueprint $table) {
             // Add new foreign key columns

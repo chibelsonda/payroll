@@ -1,5 +1,5 @@
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="profile-page pa-0">
     <!-- Header -->
     <v-row>
       <v-col cols="12">
@@ -188,6 +188,8 @@
           </v-card-text>
         </v-card>
 
+        <SecuritySettings />
+
         <!-- Quick Links -->
         <v-card elevation="2" rounded="lg" class="mt-4">
           <v-card-title class="px-4 py-3">
@@ -227,9 +229,10 @@
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotification } from '@/composables'
-import apiAxios, { webAxios } from '@/lib/axios'
+import apiAxios from '@/lib/axios'
 import { useQueryClient } from '@tanstack/vue-query'
 import type { User } from '@/types/user'
+import SecuritySettings from '@/components/profile/SecuritySettings.vue'
 
 const auth = useAuthStore()
 const notification = useNotification()
@@ -317,9 +320,6 @@ const handleUpload = async () => {
   uploadError.value = null
 
   try {
-    // Get CSRF cookie first (required for Sanctum)
-    await webAxios.get('/sanctum/csrf-cookie')
-
     // Create FormData
     const formData = new FormData()
     formData.append('avatar', selectedFile.value)

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
-import apiAxios, { webAxios } from '@/lib/axios'
+import apiAxios from '@/lib/axios'
 import type { Invitation, CreateInvitationData, AcceptInvitationData } from '@/types/invitation'
 import { useNotification } from '@/composables'
 
@@ -31,9 +31,6 @@ export function useCreateInvitation() {
 
   return useMutation({
     mutationFn: async (data: CreateInvitationData) => {
-      // Get CSRF cookie first (required for Sanctum)
-      await webAxios.get('/sanctum/csrf-cookie')
-      // Then make the POST request
       return apiAxios
         .post<{ data: Invitation }>('/invitations', data)
         .then((res) => res.data.data)
@@ -61,10 +58,6 @@ export function useAcceptInvitation() {
 
   return useMutation({
     mutationFn: async (data: AcceptInvitationData) => {
-      // Get CSRF cookie first (required for Sanctum)
-      await webAxios.get('/sanctum/csrf-cookie')
-      
-      // Make the POST request - backend will regenerate session
       const response = await apiAxios.post<{ data: Invitation }>('/invitations/accept', data)
       return response.data.data
     },
@@ -92,9 +85,6 @@ export function useCancelInvitation() {
 
   return useMutation({
     mutationFn: async (invitationUuid: string) => {
-      // Get CSRF cookie first (required for Sanctum)
-      await webAxios.get('/sanctum/csrf-cookie')
-      // Then make the DELETE request
       return apiAxios.delete(`/invitations/${invitationUuid}`).then((res) => res.data)
     },
     onSuccess: () => {

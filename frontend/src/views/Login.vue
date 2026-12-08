@@ -1,13 +1,21 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <template>
-  <v-container class="fill-height" fluid>
+  <v-container class="auth-page fill-height" fluid>
     <v-row align="center" justify="center">
       <v-col cols="12" sm="10" md="5" lg="3" xl="3">
-        <v-card class="elevation-2" rounded="lg">
+        <v-card class="auth-card" rounded="xl">
           <v-card-text class="pa-8">
 
+            <div class="auth-brand mb-7">
+              <div class="brand-mark"><v-icon size="22">mdi-chart-box-outline</v-icon></div>
+              <div>
+                <div class="brand-name">PeopleOps</div>
+                <div class="brand-caption">HR & Payroll</div>
+              </div>
+            </div>
+
             <!-- Login Title -->
-            <div class="text-h4 font-weight-medium mb-2 text-center">Login</div>
+            <div class="text-h4 font-weight-medium mb-2">Welcome back</div>
             <div class="text-body-2 text-medium-emphasis mb-6 text-center">
               Access your HRIS account to continue.
             </div>
@@ -32,6 +40,7 @@
                   :model-value="emailField.value.value"
                   @update:model-value="emailField.handleChange"
                   @update:focused="(f: boolean) => !f && emailField.handleBlur()"
+                  name="email"
                   placeholder="Email address"
                   type="email"
                   prepend-inner-icon="mdi-email-outline"
@@ -49,8 +58,7 @@
                 <div class="d-flex justify-space-between align-center mb-1">
                   <div class="text-body-2">Password</div>
                   <router-link
-                    to="#"
-                    @click.prevent
+                    to="/forgot-password"
                     class="text-primary text-decoration-none text-body-2"
                   >
                     Forgot login password?
@@ -61,6 +69,7 @@
                   :model-value="passwordField.value.value"
                   @update:model-value="passwordField.handleChange"
                   @update:focused="(f: boolean) => !f && passwordField.handleBlur()"
+                  name="password"
                   placeholder="Enter your password"
                   :type="showPassword ? 'text' : 'password'"
                   prepend-inner-icon="mdi-lock-outline"
@@ -73,6 +82,25 @@
                   @click:append-inner="showPassword = !showPassword"
                 />
               </div>
+
+              <v-text-field
+                v-if="requiresOtp"
+                :model-value="otpField.value.value"
+                @update:model-value="otpField.handleChange"
+                @update:focused="(f: boolean) => !f && otpField.handleBlur()"
+                label="Authenticator code"
+                placeholder="123456"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                prepend-inner-icon="mdi-shield-key-outline"
+                :error-messages="otpField.meta.touched ? otpField.errorMessage.value : ''"
+                autocomplete="one-time-code"
+                density="compact"
+                variant="outlined"
+                hide-details="auto"
+                class="mb-4"
+              />
 
               <!-- LOGIN BUTTON -->
               <v-btn
@@ -137,6 +165,7 @@ const notification = useNotification()
 
 const showPassword = ref(false)
 const errorMessage = ref<string | null>(null)
+const requiresOtp = ref(false)
 
 /* ---------------- FORM ---------------- */
 const { handleSubmit, isSubmitting, setErrors } = useForm<LoginFormData>({
@@ -146,6 +175,7 @@ const { handleSubmit, isSubmitting, setErrors } = useForm<LoginFormData>({
 /* ---------------- FIELDS ---------------- */
 const emailField = useField<string>('email')
 const passwordField = useField<string>('password')
+const otpField = useField<string>('otp')
 
 /* ---------------- SUBMIT ---------------- */
 const onSubmit = handleSubmit(async (values) => {
@@ -186,9 +216,12 @@ const onSubmit = handleSubmit(async (values) => {
         data?: {
           errors?: Record<string, string | string[]>
           message?: string
+          meta?: { two_factor_required?: boolean }
         }
       }
     }
+
+    requiresOtp.value = err?.response?.data?.meta?.two_factor_required === true
 
     if (err?.response?.data?.errors) {
       setErrors(err.response.data.errors)

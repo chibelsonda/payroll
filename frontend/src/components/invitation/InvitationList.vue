@@ -165,7 +165,8 @@ import InvitationForm from './InvitationForm.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { formatDateForDisplay } from '@/lib/datetime'
 
-const { data: invitations, isLoading, error, refetch } = useInvitations()
+const { data: invitationsData, isLoading, error, refetch } = useInvitations()
+const invitations = computed(() => invitationsData.value || [])
 const cancelInvitationMutation = useCancelInvitation()
 const showInvitationForm = ref(false)
 const showDeleteDialog = ref(false)

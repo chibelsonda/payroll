@@ -167,7 +167,7 @@ watch(() => props.allowance, (allowance) => {
     setFieldValue('employee_uuid', allowance.employee_uuid || '')
     setFieldValue('type', allowance.type || '')
     setFieldValue('description', allowance.description || '')
-    setFieldValue('amount', allowance.amount?.toString() || '')
+    setFieldValue('amount', String(allowance.amount ?? ''))
     setFieldValue('effective_from', allowance.effective_from || '')
     setFieldValue('effective_to', allowance.effective_to || '')
   } else {
@@ -188,6 +188,7 @@ defineExpose({
   handleSubmit: handleFormSubmit,
   isSubmitting,
   isValid,
+  resetForm,
   values: computed(() => ({
     employee_uuid: createField('employee_uuid').modelValue.value,
     type: createField('type').modelValue.value,

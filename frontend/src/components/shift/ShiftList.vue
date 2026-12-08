@@ -56,11 +56,11 @@
               </template>
 
               <template v-slot:[`item.start_time`]="{ item }">
-                <span class="text-body-2">{{ formatTime(item.start_time) }}</span>
+                <span class="text-body-2">{{ formatTime(item.start_time || '') }}</span>
               </template>
 
               <template v-slot:[`item.end_time`]="{ item }">
-                <span class="text-body-2">{{ formatTime(item.end_time) }}</span>
+                <span class="text-body-2">{{ formatTime(item.end_time || '') }}</span>
               </template>
 
               <template v-slot:[`item.break_duration_minutes`]="{ item }">
@@ -176,7 +176,7 @@ const isValid = computed(() => shiftFormRef.value?.isValid || false)
 
 const formatTime = (time: string): string => {
   const [hours, minutes] = time.split(':')
-  const hour = parseInt(hours)
+  const hour = parseInt(hours || '0')
   const ampm = hour >= 12 ? 'PM' : 'AM'
   const displayHour = hour % 12 || 12
   return `${displayHour}:${minutes} ${ampm}`
@@ -218,7 +218,7 @@ const handleFormSubmit = async () => {
           end_time: values.end_time,
           break_duration_minutes: values.break_duration_minutes,
           is_active: values.is_active,
-          description: values.description,
+          description: values.description ?? undefined,
         },
       })
     } else {
@@ -228,7 +228,7 @@ const handleFormSubmit = async () => {
         end_time: values.end_time,
         break_duration_minutes: values.break_duration_minutes,
         is_active: values.is_active,
-        description: values.description,
+        description: values.description ?? undefined,
       })
     }
     closeDrawer()

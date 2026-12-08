@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import type { Ref } from 'vue'
 import axios from '@/lib/axios'
 import type { Plan, Subscription, Payment, SubscribeRequest } from '@/types/billing'
 import type { PaginationMeta } from '@/types/pagination'
@@ -35,6 +36,11 @@ const subscribe = async (data: SubscribeRequest): Promise<{ subscription: Subscr
   return response.data.data
 }
 
+const refundPayment = async (data: { reference_id: string; reason?: string }): Promise<Payment> => {
+  const response = await axios.post('/billing/refund', data)
+  return response.data.data as Payment
+}
+
 // Composables
 export const usePlans = () => {
   return useQuery({
@@ -52,10 +58,11 @@ export const useSubscription = () => {
   })
 }
 
-export const usePayments = (page = 1, keepPreviousData = true) => {
+export const usePayments = (page: number | Ref<number> = 1, keepPreviousData = true) => {
+  const pageValue = typeof page === 'number' ? page : page.value
   return useQuery({
-    queryKey: ['billing', 'payments', page],
-    queryFn: () => fetchPayments(page),
+    queryKey: ['billing', 'payments', pageValue],
+    queryFn: () => fetchPayments(pageValue),
     placeholderData: keepPreviousData ? (previousData) => previousData : undefined,
     retry: false,
   })
@@ -69,6 +76,18 @@ export const useSubscribe = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['billing', 'subscription'] })
       queryClient.invalidateQueries({ queryKey: ['billing', 'payments'] })
+    },
+  })
+}
+
+export const useRefundPayment = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: refundPayment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['billing', 'payments'] })
+      queryClient.invalidateQueries({ queryKey: ['billing', 'subscription'] })
     },
   })
 }

@@ -165,7 +165,7 @@ describe('Register.vue', () => {
   })
 
   describe('API Calls', () => {
-    it('calls /register endpoint with form data', async () => {
+    it('submits form data to the /auth/register endpoint', async () => {
       const wrapper = mount(Register, createMountOptions())
 
       const mockUser: User = {

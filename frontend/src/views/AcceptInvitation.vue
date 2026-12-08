@@ -1,8 +1,8 @@
 <template>
-  <v-container class="fill-height" fluid>
+  <v-container class="auth-page fill-height" fluid>
     <v-row align="center" justify="center">
       <v-col cols="12" sm="8" md="6" lg="4">
-        <v-card elevation="4" rounded="lg">
+        <v-card class="auth-card" rounded="xl">
           <!-- Loading State -->
           <div v-if="isLoading" class="text-center pa-8">
             <v-progress-circular indeterminate color="primary" size="64"></v-progress-circular>
@@ -182,7 +182,7 @@ import { useAcceptInvitation } from '@/composables'
 import { useAuthStore } from '@/stores/auth'
 import { useCompanyStore } from '@/stores/company'
 import { formatDateTimeForDisplay } from '@/lib/datetime'
-import apiAxios, { webAxios } from '@/lib/axios'
+import apiAxios from '@/lib/axios'
 import type { Invitation } from '@/types/invitation'
 import type { User } from '@/types/user'
 
@@ -310,9 +310,6 @@ const handleAccept = async () => {
 
 const handleRedirect = async () => {
   try {
-    // Fetch CSRF cookie to ensure session is established
-    await webAxios.get('/sanctum/csrf-cookie')
-
     // Call /api/user ONCE - Laravel is the single source of truth
     const response = await apiAxios.get<{ data: User }>('/user')
     const user = response.data.data

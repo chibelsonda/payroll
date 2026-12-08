@@ -26,28 +26,6 @@ const fetchAttendance = async (uuid: string): Promise<Attendance> => {
   return response.data.data
 }
 
-const createAttendance = async (data: {
-  employee_uuid: string
-  date: string
-  time_in?: string
-  time_out?: string
-  hours_worked?: number
-}): Promise<Attendance> => {
-  const response = await axios.post('/attendances', data)
-  return response.data.data
-}
-
-const updateAttendance = async (uuid: string, data: {
-  employee_uuid: string
-  date: string
-  time_in?: string
-  time_out?: string
-  hours_worked?: number
-}): Promise<Attendance> => {
-  const response = await axios.put(`/attendances/${uuid}`, data)
-  return response.data.data
-}
-
 const deleteAttendance = async (uuid: string): Promise<void> => {
   await axios.delete(`/attendances/${uuid}`)
 }
@@ -63,7 +41,7 @@ export const useAttendances = (page = 1, keepPreviousData = true) => {
   })
 }
 
-export const useAttendance = (uuid: string | Ref<string | null>) => {
+export const useAttendance = (uuid: string | Ref<string | null | undefined>) => {
   const uuidValue = typeof uuid === 'string' ? uuid : uuid.value
   return useQuery({
     queryKey: ['attendance', uuidValue],
@@ -71,28 +49,6 @@ export const useAttendance = (uuid: string | Ref<string | null>) => {
     enabled: !!uuidValue,
     retry: false,
     // refetchOnMount is true by default (set in main.ts)
-  })
-}
-
-export const useCreateAttendance = () => {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: createAttendance,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['attendances'] })
-    },
-  })
-}
-
-export const useUpdateAttendance = () => {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ uuid, data }: { uuid: string; data: Parameters<typeof updateAttendance>[1] }) =>
-      updateAttendance(uuid, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['attendances'] })
-      queryClient.invalidateQueries({ queryKey: ['attendance', variables.uuid] })
-    },
   })
 }
 

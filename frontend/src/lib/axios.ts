@@ -2,7 +2,24 @@ import axios from 'axios'
 import { useLoadingStore } from '@/stores/loading'
 
 const apiBaseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
-const webBaseURL = import.meta.env.VITE_WEB_BASE_URL || 'http://localhost:8000'
+
+const AUTH_TOKEN_KEY = 'payroll_api_token'
+
+const getAuthToken = () => {
+  if (typeof window === 'undefined') return null
+  return window.sessionStorage.getItem(AUTH_TOKEN_KEY)
+}
+
+export const setAuthToken = (token: string | null) => {
+  if (typeof window === 'undefined') return
+  if (token) {
+    window.sessionStorage.setItem(AUTH_TOKEN_KEY, token)
+  } else {
+    window.sessionStorage.removeItem(AUTH_TOKEN_KEY)
+  }
+}
+
+export const clearAuthToken = () => setAuthToken(null)
 
 const commonConfig = {
   headers: {
@@ -10,8 +27,7 @@ const commonConfig = {
     'Content-Type': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
   },
-  withCredentials: true,
-  withXSRFToken: true,
+  withCredentials: false,
 }
 
 // Helper function to setup loading interceptors
@@ -22,6 +38,11 @@ const setupLoadingInterceptors = (instance: ReturnType<typeof axios.create>) => 
       const loadingStore = useLoadingStore()
       loadingStore.increment()
       
+      const token = getAuthToken()
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`
+      }
+
       // Add X-Company-ID header if active company is set
       // Get from localStorage directly to avoid circular dependencies
       const stored = localStorage.getItem('active_company_uuid')
@@ -59,15 +80,7 @@ const apiAxios = axios.create({
   baseURL: apiBaseURL,
 })
 
-// Web axios instance (for /login, /logout, /register, /sanctum/csrf-cookie)
-const webAxios = axios.create({
-  ...commonConfig,
-  baseURL: webBaseURL,
-})
-
-// Setup loading interceptors for both instances
+// Setup loading interceptors for the API instance
 setupLoadingInterceptors(apiAxios)
-setupLoadingInterceptors(webAxios)
 
 export default apiAxios
-export { webAxios }

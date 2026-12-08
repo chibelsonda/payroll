@@ -3,6 +3,7 @@ import type { User } from './user'
 export interface LoginCredentials {
   email: string
   password: string
+  otp?: string
 }
 
 export interface RegisterData {
@@ -15,4 +16,5 @@ export interface RegisterData {
 
 export interface AuthResponse {
   user: User
+  token?: string
 }

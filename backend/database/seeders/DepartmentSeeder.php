@@ -33,11 +33,10 @@ class DepartmentSeeder extends Seeder
 
         foreach ($companies as $company) {
             foreach ($departments as $departmentName) {
-                Department::create([
-                    'uuid' => (string) Str::uuid(),
-                    'company_id' => $company->id,
-                    'name' => $departmentName,
-                ]);
+                Department::firstOrCreate(
+                    ['company_id' => $company->id, 'name' => $departmentName],
+                    ['uuid' => (string) Str::uuid()]
+                );
             }
         }
     }

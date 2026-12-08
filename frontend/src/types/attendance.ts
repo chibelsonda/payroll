@@ -5,6 +5,8 @@ export interface Attendance {
   employee_uuid?: string
   employee?: Employee
   date: string
+  time_in?: string | null
+  time_out?: string | null
   hours_worked: string
   status: 'present' | 'absent' | 'leave' | 'incomplete' | 'needs_review'
   is_incomplete: boolean

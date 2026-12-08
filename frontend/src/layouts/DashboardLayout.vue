@@ -1,14 +1,19 @@
 <template>
   <v-app>
-    <v-navigation-drawer v-model="drawer" app class="sidebar">
-      <v-list class="pa-2">
-        <v-list-item class="px-3 mb-2">
-          <v-list-item-title class="text-h6 font-weight-bold text-primary">
-            HR & Payroll
-          </v-list-item-title>
-        </v-list-item>
+    <v-navigation-drawer v-model="drawer" app class="sidebar" width="264">
+      <div class="sidebar-brand px-4 py-4">
+        <div class="brand-mark">
+          <v-icon size="22">mdi-chart-box-outline</v-icon>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-name">PeopleOps</div>
+          <div class="brand-caption">HR & Payroll</div>
+        </div>
+      </div>
 
-        <v-divider class="mb-2"></v-divider>
+      <v-divider></v-divider>
+
+      <v-list class="pa-3" nav>
 
         <template v-if="safeMenuItems.length">
           <template v-for="item in safeMenuItems" :key="item.to || item.title">
@@ -69,15 +74,21 @@
     </v-navigation-drawer>
 
     <!-- APP BAR -->
-    <v-app-bar app elevation="2" class="app-bar">
+    <v-app-bar app elevation="0" class="app-bar px-2 px-md-4">
       <v-app-bar-nav-icon @click="drawer = !drawer" />
+
+      <div class="app-bar-context d-none d-md-flex">
+        <span class="context-eyebrow">Workspace</span>
+        <span class="context-title">{{ props.title }}</span>
+      </div>
 
       <div class="app-bar-search-wrapper mx-4">
         <v-icon class="search-icon">mdi-magnify</v-icon>
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="Search..."
+          placeholder="Search employees, payroll..."
+          aria-label="Search"
           class="app-bar-search-input"
         />
         <v-icon
@@ -91,19 +102,19 @@
 
       <v-spacer />
 
-      <CompanySwitcher class="me-4" />
+      <CompanySwitcher class="me-3" />
 
       <!-- USER MENU -->
       <v-menu>
         <template #activator="{ props }">
           <div v-bind="props" class="d-flex align-center me-4 cursor-pointer">
-            <v-avatar size="32" color="white" class="me-2">
+            <v-avatar size="36" color="primary" class="me-2 user-avatar">
               <v-img
                 v-if="auth.user?.avatar_url"
                 :src="auth.user.avatar_url"
                 cover
               />
-              <span v-else class="text-primary text-caption font-weight-bold">
+              <span v-else class="text-white text-caption font-weight-bold">
                 {{ getUserInitials() }}
               </span>
             </v-avatar>
@@ -113,7 +124,7 @@
                 {{ getUserFullName() }}
               </span>
               <span class="text-caption text-medium-emphasis">
-                {{ auth.user?.role === 'admin' ? 'Administrator' : 'Employee' }}
+                {{ getRoleLabel() }}
               </span>
             </div>
 
@@ -149,9 +160,9 @@
       </v-menu>
     </v-app-bar>
 
-    <v-main>
+    <v-main class="app-main">
       <v-container fluid class="pa-0">
-        <div class="pa-4">
+        <div class="main-shell">
           <router-view />
         </div>
       </v-container>
@@ -244,6 +255,17 @@ const getUserFullName = (): string => {
     : user.email
 }
 
+const getRoleLabel = (): string => {
+  const labels: Record<string, string> = {
+    owner: 'Company owner',
+    admin: 'Administrator',
+    hr: 'HR manager',
+    payroll: 'Payroll specialist',
+    employee: 'Employee',
+  }
+  return labels[auth.user?.role ?? ''] ?? 'Team member'
+}
+
 const handleLogout = async () => {
   try {
     await auth.logout()
@@ -260,6 +282,45 @@ const handleLogout = async () => {
   min-height: 40px;
 }
 
+.sidebar {
+  border-right: 1px solid #e5eaf1 !important;
+  background: #ffffff !important;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+}
+
+.brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: #ffffff;
+  background: linear-gradient(135deg, #1769aa, #2f89d5);
+  border-radius: 12px;
+  box-shadow: 0 8px 18px rgba(23, 105, 170, 0.22);
+}
+
+.brand-name {
+  color: #152238;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.brand-caption {
+  margin-top: 1px;
+  color: #7b8798;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .sidebar-item :deep(.v-list-item-title) {
   font-size: 0.875rem;
   font-weight: 500;
@@ -274,9 +335,9 @@ const handleLogout = async () => {
 }
 
 .sidebar-item.v-list-item--active {
-  background-color: rgba(25, 118, 210, 0.12);
-  color: rgb(25, 118, 210);
-  border-radius: 4px !important;
+  background: linear-gradient(90deg, rgba(25, 118, 210, 0.15), rgba(25, 118, 210, 0.06));
+  color: #1769aa;
+  border-radius: 10px !important;
 }
 
 .sidebar-item.v-list-item--active :deep(.v-list-item-title) {
@@ -285,8 +346,8 @@ const handleLogout = async () => {
 }
 
 .sidebar-item:hover {
-  background-color: rgba(0, 0, 0, 0.04);
-  border-radius: 4px !important;
+  background-color: #f4f7fb;
+  border-radius: 10px !important;
 }
 
 .sidebar-subitem {
@@ -297,8 +358,9 @@ const handleLogout = async () => {
 }
 
 .sidebar-subitem.v-list-item--active {
-  background-color: rgba(25, 118, 210, 0.12);
-  color: rgb(25, 118, 210);
+  background-color: rgba(25, 118, 210, 0.1);
+  color: #1769aa;
+  border-radius: 8px !important;
 }
 
 .sidebar-subitem.v-list-item--active :deep(.v-list-item-title) {
@@ -307,7 +369,7 @@ const handleLogout = async () => {
 }
 
 .sidebar-subitem:hover {
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: #f4f7fb;
 }
 
 .sidebar :deep(.v-list-group__items) {
@@ -316,19 +378,46 @@ const handleLogout = async () => {
 
 /* App Bar Enhancements */
 .app-bar {
-  background: rgb(227, 242, 253) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid #e5eaf1;
+  box-shadow: 0 4px 18px rgba(23, 34, 56, 0.05) !important;
+  backdrop-filter: blur(12px);
   height: 60px !important;
   min-height: 60px !important;
 }
 
 .app-bar :deep(.v-icon) {
-  color: rgba(0, 0, 0, 0.87) !important;
+  color: #526176 !important;
 }
 
 .app-bar :deep(.v-toolbar__content) {
   height: 60px !important;
   min-height: 60px !important;
+}
+
+.app-bar-context {
+  flex-direction: column;
+  min-width: 148px;
+  line-height: 1.1;
+}
+
+.context-eyebrow {
+  color: #8a96a8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.context-title {
+  margin-top: 4px;
+  color: #1e2d42;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.user-avatar {
+  box-shadow: 0 0 0 3px #edf4fb;
 }
 
 .app-bar :deep(.v-toolbar-title) {
@@ -343,11 +432,11 @@ const handleLogout = async () => {
   display: flex;
   align-items: center;
   max-width: 350px;
-  min-width: 250px;
-  background-color: white;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 5px;
-  padding: 6px 16px;
+  min-width: 280px;
+  background-color: #f7f9fc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 7px 13px;
   transition: border-color 0.2s ease;
   box-sizing: border-box;
 }
@@ -358,8 +447,8 @@ const handleLogout = async () => {
 
 .app-bar-search-wrapper:focus-within {
   border-color: rgb(25, 118, 210);
-  border-width: 2px;
-  padding: 5px 15px;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
 }
 
 .search-icon {
@@ -391,6 +480,21 @@ const handleLogout = async () => {
 
 .clear-icon:hover {
   color: rgba(0, 0, 0, 0.87) !important;
+}
+
+.app-main {
+  background: #f5f7fb;
+}
+
+.main-shell {
+  min-height: calc(100vh - 60px);
+  padding: 28px 30px 40px;
+}
+
+@media (max-width: 960px) {
+  .main-shell {
+    padding: 20px 18px 32px;
+  }
 }
 
 /* Hide search on very small screens */

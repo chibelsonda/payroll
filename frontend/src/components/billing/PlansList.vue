@@ -1,11 +1,12 @@
 <template>
   <div>
-    <v-container fluid class="px-4 py-6 bg-grey-lighten-5">
+    <v-container fluid class="plans-page pa-0">
       <v-row justify="center">
         <v-col cols="12" lg="10">
-          <div class="text-center mb-8">
-            <h1 class="text-h4 font-weight-bold text-primary mb-2">Choose Your Plan</h1>
-            <p class="text-body-1 text-medium-emphasis">Select the perfect plan for your business needs</p>
+          <div class="plans-header text-center mb-8">
+            <div class="eyebrow">Billing workspace</div>
+            <h1 class="text-h4 font-weight-bold mb-2">Plans & pricing</h1>
+            <p class="text-body-1 text-medium-emphasis">Choose the right level of support for your growing team.</p>
           </div>
 
           <!-- Loading State -->

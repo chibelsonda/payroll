@@ -221,9 +221,9 @@ watch(() => props.modelValue, (newValue) => {
   }
 })
 
-const onSubmit = handleSubmit(async (formData: PayrollRunFormData) => {
+const onSubmit = handleSubmit(async (formData: Omit<PayrollRunFormData, 'status'> & { status?: PayrollRunFormData['status'] }) => {
   try {
-    await createMutation.mutateAsync(formData)
+    await createMutation.mutateAsync({ ...formData, status: formData.status || 'draft' })
     notification.showSuccess('Payroll run created successfully')
     emit('update:modelValue', false)
     emit('success')
@@ -234,4 +234,3 @@ const onSubmit = handleSubmit(async (formData: PayrollRunFormData) => {
   }
 })
 </script>
-

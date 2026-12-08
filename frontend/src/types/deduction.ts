@@ -2,6 +2,7 @@ export interface Deduction {
   uuid: string
   name: string
   type: 'fixed' | 'percentage'
+  default_amount?: string | number | null
   created_at: string
   updated_at: string
 }

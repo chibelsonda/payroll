@@ -67,8 +67,8 @@ export function useShifts() {
     createShift: createMutation.mutateAsync,
     updateShift: updateMutation.mutateAsync,
     deleteShift: deleteMutation.mutateAsync,
-    isCreating: createMutation.isPending.value,
-    isUpdating: updateMutation.isPending.value,
-    isDeleting: deleteMutation.isPending.value,
+    isCreating: createMutation.isPending,
+    isUpdating: updateMutation.isPending,
+    isDeleting: deleteMutation.isPending,
   }
 }

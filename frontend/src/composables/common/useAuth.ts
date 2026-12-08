@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import axios, { webAxios } from '@/lib/axios'
+import axios, { clearAuthToken, setAuthToken } from '@/lib/axios'
 import type { User } from '@/types/user'
 import type { LoginCredentials, RegisterData } from '@/types/auth'
 
@@ -20,26 +20,26 @@ const fetchCurrentUser = async (): Promise<User | null> => {
   // }
 }
 
-// Login: get CSRF cookie, then login (user is returned in response)
+// Login through the bearer-token API (user and token are returned together).
 const loginUser = async (credentials: LoginCredentials): Promise<User> => {
-  await webAxios.get('/sanctum/csrf-cookie')
-  const response = await webAxios.post('/login', credentials)
+  const response = await axios.post('/auth/login', credentials)
   // The login endpoint returns the user data directly, use it instead of fetching
   const user = response.data.data?.user
   if (!user) {
     throw new Error('Failed to get user from login response')
   }
+  setAuthToken(response.data.data?.token ?? null)
   return user
 }
 
-// Register: get CSRF cookie, then register, and use the returned user data
+// Register through the bearer-token API and use the returned user data.
 const registerUser = async (data: RegisterData): Promise<User | null> => {
-  await webAxios.get('/sanctum/csrf-cookie')
-  const response = await webAxios.post('/register', data)
+  const response = await axios.post('/auth/register', data)
 
   // Backend may return no user payload for verification-first flow.
   const user = response.data.data?.user
   if (user) {
+    setAuthToken(response.data.data?.token ?? null)
     return user
   }
 
@@ -54,7 +54,46 @@ const registerUser = async (data: RegisterData): Promise<User | null> => {
 
 // Logout
 const logoutUser = async (): Promise<void> => {
-  await webAxios.post('/logout')
+  try {
+    await axios.post('/auth/logout')
+  } finally {
+    clearAuthToken()
+  }
+}
+
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  await axios.post('/auth/forgot-password', { email })
+}
+
+export const resetPassword = async (data: {
+  token: string
+  email: string
+  password: string
+  password_confirmation: string
+}): Promise<void> => {
+  await axios.post('/auth/reset-password', data)
+}
+
+export const changePassword = async (data: {
+  current_password: string
+  password: string
+  password_confirmation: string
+}): Promise<void> => {
+  await axios.post('/auth/password', data)
+}
+
+export const beginTwoFactorSetup = async () => {
+  const response = await axios.post('/auth/2fa/setup')
+  return response.data.data as { secret: string; otpauth_url: string }
+}
+
+export const confirmTwoFactorSetup = async (code: string) => {
+  const response = await axios.post('/auth/2fa/confirm', { code })
+  return response.data.data as { recovery_codes: string[] }
+}
+
+export const disableTwoFactor = async (password: string, code: string): Promise<void> => {
+  await axios.post('/auth/2fa/disable', { password, code })
 }
 
 // Composables

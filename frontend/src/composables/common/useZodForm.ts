@@ -1,7 +1,18 @@
-import { computed } from 'vue'
+import { computed, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
 import { useForm, useField } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import type { ZodSchema } from 'zod'
+
+type FieldBinding<T> = {
+  value: Ref<T>
+  modelValue: WritableComputedRef<T>
+  setValue: (value: T) => void
+  handleChange: (value: unknown) => void
+  handleBlur: () => void
+  errorMessage: ComputedRef<string>
+  hasError: ComputedRef<boolean>
+  [key: string]: unknown
+}
 
 /**
  * Reusable composable for Zod form validation with VeeValidate
@@ -24,41 +35,61 @@ export function useZodForm<T extends Record<string, unknown>>(
     validateOnChange: true,
   })
 
+  // Components bind these helpers from their templates. Cache each binding so
+  // a render never registers a second vee-validate field with the same name.
+  const fieldBindings = new Map<string, FieldBinding<unknown>>()
+
   /**
    * Create a field with automatic error mapping
    */
-  const createField = (name: keyof T) => {
+  const createField = <K extends keyof T>(name: K) => {
+    const key = String(name)
+    const cached = fieldBindings.get(key)
+    if (cached) return cached as FieldBinding<T[K]>
+
     const field = useField(String(name), undefined, {
       validateOnValueUpdate: true,
     })
 
     // Create a computed property for modelValue that works with v-bind
-    const modelValue = computed({
-      get: () => field.value.value,
-      set: (val: unknown) => field.setValue(val),
+    const modelValue = computed<T[K]>({
+      get: () => field.value.value as T[K],
+      set: (val: T[K]) => field.setValue(val),
     })
 
     // Get the original value ref - field.value is the ref itself
-    const originalValueRef = field.value
+    const originalValueRef = field.value as Ref<T[K]>
 
     // Destructure to exclude properties that conflict with Vuetify components
     // Note: field.value is the ref, not a property on the field object
-    const { 
-      name: _, 
-      ...fieldWithoutConflicts 
-    } = field as typeof field & { name?: unknown }
+    const {
+      name: _,
+      label: __,
+      value: ___,
+      ...fieldWithoutConflicts
+    } = field as typeof field & { name?: unknown; label?: unknown }
 
-    return {
+    const binding = {
       ...fieldWithoutConflicts,
-      // Expose value ref for backward compatibility (for components using field.value.value)
-      // This is the ref returned by useField, so field.value.value accesses the actual value
-      value: originalValueRef,
+      setValue: (value: T[K]) => field.setValue(value),
+      handleChange: field.handleChange as (value: unknown) => void,
+      handleBlur: field.handleBlur,
       // Use modelValue for v-model binding (Vuetify 3+ uses modelValue)
       modelValue,
       // Map VeeValidate errors to Vuetify format
       errorMessage: computed(() => field.errorMessage.value),
       hasError: computed(() => !!field.errorMessage.value),
     }
+
+    // Keep the ref available to script consumers, but do not let v-bind pass
+    // the Ref object to Vuetify as a native `value` prop.
+    Object.defineProperty(binding, 'value', {
+      value: originalValueRef,
+      enumerable: false,
+    })
+
+    fieldBindings.set(key, binding as unknown as FieldBinding<unknown>)
+    return binding as unknown as FieldBinding<T[K]>
   }
 
   /**
@@ -99,7 +130,7 @@ export function useZodForm<T extends Record<string, unknown>>(
    * Useful for Vuetify's :error-messages prop
    */
   const fieldErrors = (fieldName: keyof T): string[] => {
-    const error = form.errors.value[fieldName as string]
+    const error = form.errors.value[fieldName as keyof typeof form.errors.value]
     if (!error) return []
     // VeeValidate errors can be strings or arrays
     return Array.isArray(error) ? error : [error]
@@ -130,4 +161,3 @@ export function useZodForm<T extends Record<string, unknown>>(
     clearServerErrors,
   }
 }
-
