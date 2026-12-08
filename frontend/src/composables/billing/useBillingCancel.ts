@@ -3,8 +3,8 @@ import apiAxios from '@/lib/axios'
 import type { Payment } from '@/types/billing'
 
 const cancelPayment = async (paymentIntentId: string): Promise<Payment> => {
-  const response = await apiAxios.get('/billing/cancel', {
-    params: { payment_intent_id: paymentIntentId },
+  const response = await apiAxios.post('/billing/cancel', {
+    payment_intent_id: paymentIntentId,
   })
   return response.data.data as Payment
 }

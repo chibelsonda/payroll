@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AttendanceLog;
 use App\Models\Employee;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +20,7 @@ class AttendanceLogService
     /**
      * Get attendance logs with optional filters
      */
-    public function getAttendanceLogs(?int $employeeId = null, ?string $date = null)
+    public function getAttendanceLogs(?int $employeeId = null, ?string $date = null, ?User $user = null)
     {
         $query = AttendanceLog::with(['employee.user'])
             ->orderBy('log_time', 'desc');
@@ -30,6 +31,10 @@ class AttendanceLogService
 
         if ($date) {
             $query->whereDate('log_time', $date);
+        }
+
+        if ($user && $user->hasAnyRole(['user', 'employee'])) {
+            $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('user_id', $user->id));
         }
 
         return $query->get();

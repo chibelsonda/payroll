@@ -34,4 +34,6 @@ return [
         'webhook_secret' => env('PAYMONGO_WEBHOOK_SECRET'),
         'api_url' => env('PAYMONGO_API_URL', 'https://api.paymongo.com/v1'),
     ],
+
+    'webhook_tolerance' => (int) env('PAYMENT_WEBHOOK_TOLERANCE', 300),
 ];

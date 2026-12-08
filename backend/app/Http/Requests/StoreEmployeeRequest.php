@@ -29,7 +29,7 @@ class StoreEmployeeRequest extends FormRequest
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => 'required|string|email|max:100|unique:users',
-            'password' => 'required|string|min:8',
+            'password' => 'required|string|min:12',
 
             // Employee fields
             'employee_no' => 'required|string|unique:employees,employee_no',

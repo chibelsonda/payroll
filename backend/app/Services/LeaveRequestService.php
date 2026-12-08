@@ -3,15 +3,22 @@
 namespace App\Services;
 
 use App\Models\LeaveRequest;
+use App\Models\User;
 
 class LeaveRequestService
 {
     /**
      * Get all leave requests with pagination
      */
-    public function getAllLeaveRequests()
+    public function getAllLeaveRequests(?User $user = null)
     {
-        return LeaveRequest::with(['employee.user'])->orderBy('created_at', 'desc')->paginate(config('application.pagination.per_page'));
+        $query = LeaveRequest::with(['employee.user'])->orderBy('created_at', 'desc');
+
+        if ($user && $user->hasAnyRole(['user', 'employee'])) {
+            $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('user_id', $user->id));
+        }
+
+        return $query->paginate(config('application.pagination.per_page'));
     }
 
     /**

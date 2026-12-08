@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\EmployeeAllowance;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class EmployeeAllowanceService
 {
@@ -17,9 +16,9 @@ class EmployeeAllowanceService
     {
         $query = EmployeeAllowance::query();
         if ($employeeUuid) {
-            $query->where('employee_uuid', $employeeUuid);
+            $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('uuid', $employeeUuid));
         }
-        return $query->get();
+        return $query->with(['employee.user'])->get();
     }
 
     /**
@@ -41,7 +40,7 @@ class EmployeeAllowanceService
      */
     public function findEmployeeAllowanceByUuid(string $uuid): ?EmployeeAllowance
     {
-        return EmployeeAllowance::where('uuid', $uuid)->first();
+        return EmployeeAllowance::with(['employee.user'])->whereKey($uuid)->first();
     }
 
     /**

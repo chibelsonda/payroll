@@ -80,6 +80,7 @@ class UserResource extends JsonResource
             'avatar_url' => $user->avatar_url, // Avatar URL accessor
             'has_company' => $hasCompany, // Check if user belongs to any company (using fresh model)
             'role' => $role,
+            'two_factor_enabled' => $user->hasTwoFactorEnabled(),
             'email_verified_at' => $user->email_verified_at?->toIso8601String(),
             'created_at' => $user->created_at?->toIso8601String(),
             'updated_at' => $user->updated_at?->toIso8601String(),

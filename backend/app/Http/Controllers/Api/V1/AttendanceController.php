@@ -18,9 +18,9 @@ class AttendanceController extends BaseApiController
     /**
      * Get all attendance records with pagination
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $attendances = $this->attendanceService->getAllAttendances();
+        $attendances = $this->attendanceService->getAllAttendances($request->user());
 
         $meta = [
             'pagination' => [
@@ -58,7 +58,7 @@ class AttendanceController extends BaseApiController
             }
         }
 
-        $summary = $this->attendanceService->getAttendanceSummary($employeeId, $from, $to, $needsReview);
+        $summary = $this->attendanceService->getAttendanceSummary($employeeId, $from, $to, $needsReview, $request->user());
 
         return $this->successResponse(
             AttendanceResource::collection($summary),
@@ -71,6 +71,11 @@ class AttendanceController extends BaseApiController
      */
     public function show(Attendance $attendance): JsonResponse
     {
+        if ($attendance->employee?->user_id !== request()->user()->id
+            && ! request()->user()->hasAnyRole(['owner', 'admin', 'hr', 'payroll'])) {
+            abort(403);
+        }
+
         $attendance = $attendance->load(['employee.user']);
         return $this->successResponse(
             new AttendanceResource($attendance),
@@ -83,6 +88,7 @@ class AttendanceController extends BaseApiController
      */
     public function destroy(Attendance $attendance): JsonResponse
     {
+        abort_unless(request()->user()->hasAnyRole(['owner', 'admin', 'hr']), 403);
         $this->attendanceService->deleteAttendance($attendance);
         return $this->noContentResponse('Attendance record deleted successfully');
     }

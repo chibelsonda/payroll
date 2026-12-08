@@ -112,11 +112,12 @@ class InvitationController extends BaseApiController
                 $user
             );
 
-            // CRITICAL: Re-authenticate user using web guard and regenerate session
-            // This ensures the session cookie is properly set and maintained
-            Auth::guard('web')->login($user);
-            $request->session()->regenerate();
-            $request->session()->save();
+            if ($request->hasSession()) {
+                // Re-authenticate the SPA session after the company membership changes.
+                Auth::guard('web')->login($user);
+                $request->session()->regenerate();
+                $request->session()->save();
+            }
 
             // Refresh the user model to get updated relationships
             $user->refresh();

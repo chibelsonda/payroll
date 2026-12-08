@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -11,9 +9,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('existing_records', function (Blueprint $table) {
-            //
-        });
+        // This migration was an empty placeholder that referenced a table
+        // which does not exist in this application. Keep it as a no-op so a
+        // fresh PostgreSQL install can complete the migration sequence.
     }
 
     /**
@@ -21,8 +19,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('existing_records', function (Blueprint $table) {
-            //
-        });
+        // Nothing to reverse.
     }
 };

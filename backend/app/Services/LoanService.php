@@ -4,15 +4,22 @@ namespace App\Services;
 
 use App\Models\Loan;
 use App\Models\LoanPayment;
+use App\Models\User;
 
 class LoanService
 {
     /**
      * Get all loans with pagination
      */
-    public function getAllLoans()
+    public function getAllLoans(?User $user = null)
     {
-        return Loan::with(['employee.user'])->orderBy('created_at', 'desc')->paginate(config('application.pagination.per_page'));
+        $query = Loan::with(['employee.user'])->orderBy('created_at', 'desc');
+
+        if ($user && $user->hasAnyRole(['user', 'employee'])) {
+            $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('user_id', $user->id));
+        }
+
+        return $query->paginate(config('application.pagination.per_page'));
     }
 
     /**

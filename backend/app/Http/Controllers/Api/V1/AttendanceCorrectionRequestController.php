@@ -20,6 +20,11 @@ class AttendanceCorrectionRequestController extends BaseApiController
 
         $attendance = Attendance::findOrFail($validated['attendance_id']);
 
+        if ($attendance->employee?->user_id !== $request->user()->id
+            && ! $request->user()->hasAnyRole(['owner', 'admin', 'hr', 'payroll'])) {
+            abort(403);
+        }
+
         // Check if attendance is locked
         if ($attendance->is_locked) {
             return $this->forbiddenResponse('Attendance record is locked and cannot be modified');

@@ -8,6 +8,7 @@ use App\Http\Resources\LeaveRequestResource;
 use App\Models\LeaveRequest;
 use App\Services\LeaveRequestService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class LeaveRequestController extends BaseApiController
 {
@@ -18,9 +19,9 @@ class LeaveRequestController extends BaseApiController
     /**
      * Get all leave requests with pagination
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $leaveRequests = $this->leaveRequestService->getAllLeaveRequests();
+        $leaveRequests = $this->leaveRequestService->getAllLeaveRequests($request->user());
 
         $meta = [
             'pagination' => [
@@ -58,6 +59,11 @@ class LeaveRequestController extends BaseApiController
      */
     public function show(LeaveRequest $leaveRequest): JsonResponse
     {
+        if ($leaveRequest->employee?->user_id !== request()->user()->id
+            && ! request()->user()->hasAnyRole(['owner', 'admin', 'hr', 'payroll'])) {
+            abort(403);
+        }
+
         $leaveRequest = $leaveRequest->load(['employee.user']);
         return $this->successResponse(
             new LeaveRequestResource($leaveRequest),
@@ -94,6 +100,11 @@ class LeaveRequestController extends BaseApiController
      */
     public function destroy(LeaveRequest $leaveRequest): JsonResponse
     {
+        if ($leaveRequest->employee?->user_id !== request()->user()->id
+            && ! request()->user()->hasAnyRole(['owner', 'admin', 'hr', 'payroll'])) {
+            abort(403);
+        }
+
         $this->leaveRequestService->deleteLeaveRequest($leaveRequest);
         return $this->noContentResponse('Leave request deleted successfully');
     }

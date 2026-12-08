@@ -18,9 +18,16 @@ class ActivityLogService
      * @param array|null $changes
      * @return ActivityLog
      */
-    public function log(string $action, ?Model $subject = null, ?string $description = null, ?array $changes = null): ActivityLog
+    public function log(
+        string $action,
+        ?Model $subject = null,
+        ?string $description = null,
+        ?array $changes = null,
+        ?int $companyId = null
+    ): ActivityLog
     {
         return ActivityLog::create([
+            'company_id' => $companyId ?? (app()->bound('active_company_id') ? app('active_company_id') : null),
             'user_id' => Auth::id(),
             'subject_type' => $subject ? get_class($subject) : null,
             'subject_id' => $subject?->id,

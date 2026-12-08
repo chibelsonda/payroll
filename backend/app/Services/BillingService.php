@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\PaymentWebhookEvent;
 use App\Services\Billing\PaymentInitiationService;
 use App\Services\Billing\SubscriptionService;
 use App\Services\Payments\PaymentGatewayManager;
@@ -25,6 +26,7 @@ class BillingService
         protected PaymentService $paymentService,
         protected PaymentInitiationService $paymentInitiationService,
         protected SubscriptionService $subscriptionService,
+        protected ActivityLogService $activityLogService,
     ) {}
 
     /**
@@ -98,6 +100,31 @@ class BillingService
 
             $result = $gateway->verifyWebhook($request);
 
+            $event = PaymentWebhookEvent::where('provider', $providerEnum->value)
+                ->where('event_id', $result->eventId)
+                ->first();
+
+            if ($event?->processed_at) {
+                return ['duplicate' => true, 'payment' => null, 'subscription' => null];
+            }
+
+            $signatureTimestamp = null;
+            foreach (explode(',', (string) $request->header('Paymongo-Signature')) as $part) {
+                $part = trim($part);
+                if (str_starts_with($part, 't=')) {
+                    $signatureTimestamp = (int) substr($part, 2);
+                    break;
+                }
+            }
+
+            $event ??= PaymentWebhookEvent::create([
+                'provider' => $providerEnum->value,
+                'event_id' => $result->eventId,
+                'signature_timestamp' => $signatureTimestamp,
+                'payload' => $result->rawData,
+                'status' => 'received',
+            ]);
+
             $payment = Payment::where('provider', $providerEnum->value)
                 ->where(function ($q) use ($result) {
                     $q->where('provider_reference_id', $result->referenceId)
@@ -110,19 +137,43 @@ class BillingService
                 Log::warning('Payment not found for webhook', [
                     'reference' => $result->referenceId,
                 ]);
+                $event->update(['status' => 'ignored', 'processed_at' => now()]);
                 return ['payment' => null, 'subscription' => null];
             }
 
-            if ($payment->status === 'paid') {
+            if ($result->status === PaymentStatus::REFUNDED->value && $payment->status !== PaymentStatus::REFUNDED->value) {
+                $payment->update([
+                    'status' => PaymentStatus::REFUNDED->value,
+                    'refunded_at' => now(),
+                ]);
+                $event->update(['status' => 'processed', 'processed_at' => now()]);
+
+                $this->activityLogService->log(
+                    'payment_refunded',
+                    $payment,
+                    'Payment refund recorded from a verified PayMongo webhook.',
+                    ['event_id' => $result->eventId],
+                    $payment->company_id
+                );
+
                 return [
                     'payment' => $payment,
                     'subscription' => $payment->subscription,
                 ];
             }
 
+            if (in_array($payment->status, ['paid', 'refunded'], true)) {
+                $event->update(['status' => 'processed', 'processed_at' => now()]);
+                return [
+                    'payment' => $payment,
+                    'subscription' => $payment->subscription,
+                ];
+            }
+
+            $nextStatus = $result->isPaid() ? 'paid' : $result->status;
             $payment->update([
-                'status' => $result->status,
-                'paid_at' => $result->paidAt,
+                'status' => $nextStatus,
+                'paid_at' => $result->isPaid() ? $result->paidAt : $payment->paid_at,
             ]);
 
             if ($result->isPaid() && $payment->subscription) {
@@ -130,6 +181,15 @@ class BillingService
                     'status' => 'active',
                 ]);
             }
+
+            $event->update(['status' => 'processed', 'processed_at' => now()]);
+            $this->activityLogService->log(
+                'payment_webhook_processed',
+                $payment,
+                'Payment status updated from a verified PayMongo webhook.',
+                ['status' => $nextStatus, 'event_id' => $result->eventId],
+                $payment->company_id
+            );
 
             return [
                 'payment' => $payment,
@@ -222,6 +282,64 @@ class BillingService
             'user_id' => $user?->id,
         ]);
 
+        $this->activityLogService->log(
+            'payment_cancelled',
+            $payment,
+            'Pending payment cancelled.',
+            ['reference_id' => $paymentIntentId],
+            $payment->company_id
+        );
+
         return $payment;
+    }
+
+    public function refundPayment(Company $company, string $reference, $user = null, ?string $reason = null): Payment
+    {
+        $payment = Payment::where('company_id', $company->id)
+            ->where(function ($query) use ($reference): void {
+                $query->where('paymongo_payment_intent_id', $reference)
+                    ->orWhere('provider_reference_id', $reference)
+                    ->orWhere('uuid', $reference);
+            })
+            ->first();
+
+        if (! $payment) {
+            throw new InvalidArgumentException('Payment not found for the provided reference.');
+        }
+
+        if ($payment->isRefunded()) {
+            return $payment;
+        }
+
+        if (! $payment->isPaid()) {
+            throw new DomainException('Only paid payments can be refunded.');
+        }
+
+        $provider = PaymentProvider::tryFrom($payment->provider);
+        $method = PaymentMethod::tryFrom($payment->method);
+
+        if (! $provider || ! $method) {
+            throw new InvalidArgumentException('Unsupported payment provider or method.');
+        }
+
+        $refund = $this->gatewayManager->resolve($provider, $method)->refund($payment, $reason);
+
+        $payment->update([
+            'status' => PaymentStatus::REFUNDED->value,
+            'refunded_at' => now(),
+            'refund_provider_reference_id' => $refund->referenceId,
+            'refund_amount' => $payment->amount,
+            'refund_reason' => $reason ?: 'requested_by_customer',
+        ]);
+
+        $this->activityLogService->log(
+            'payment_refunded',
+            $payment,
+            'Payment refunded through the payment provider.',
+            ['refund_reference_id' => $refund->referenceId, 'amount' => $payment->amount],
+            $payment->company_id
+        );
+
+        return $payment->fresh();
     }
 }

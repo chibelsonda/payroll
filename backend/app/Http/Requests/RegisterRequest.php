@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Invitation;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
 {
@@ -23,26 +21,11 @@ class RegisterRequest extends FormRequest
      */
     public function rules(): array
     {
-        $email = $this->input('email');
-        
-        // Check if there's a pending invitation for this email
-        $hasPendingInvitation = $email && Invitation::where('email', $email)
-            ->where('status', 'pending')
-            ->where('expires_at', '>', now())
-            ->exists();
-
-        // If there's a pending invitation, allow registration even if email exists
-        // This handles the case where a user was invited but hasn't registered yet
-        $emailRule = $hasPendingInvitation
-            ? 'required|string|email|max:255'
-            : 'required|string|email|max:255|unique:users';
-
         return [
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
-            'email' => $emailRule,
-            'password' => 'required|string|min:8|confirmed',
-            'role' => 'sometimes|in:admin,staff,employee,owner',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:12|confirmed',
         ];
     }
 
@@ -56,5 +39,12 @@ class RegisterRequest extends FormRequest
         return [
             'email.unique' => 'The email has already been taken. If you have an account, please log in instead.',
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('email')) {
+            $this->merge(['email' => strtolower(trim((string) $this->input('email')))]);
+        }
     }
 }

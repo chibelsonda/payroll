@@ -17,22 +17,11 @@ return new class extends Migration
             $table->boolean('is_auto_corrected')->default(false)->after('needs_review');
         });
 
-        // Update status column to support new enum values
-        // Laravel's enum() creates VARCHAR in PostgreSQL, so we use string with check constraint
-        $driver = DB::getDriverName();
-
-        if ($driver === 'pgsql') {
-            // PostgreSQL: Drop old check constraint if exists, add new one
-            DB::statement("ALTER TABLE attendance DROP CONSTRAINT IF EXISTS attendance_status_check");
-            DB::statement("ALTER TABLE attendance ADD CONSTRAINT attendance_status_check CHECK (status IN ('present', 'absent', 'leave', 'incomplete', 'needs_review'))");
-            DB::statement("ALTER TABLE attendance ALTER COLUMN status SET DEFAULT 'present'");
-        } elseif ($driver === 'mysql') {
-            // MySQL/MariaDB: Use MODIFY COLUMN
-            DB::statement("ALTER TABLE attendance MODIFY COLUMN status ENUM('present', 'absent', 'leave', 'incomplete', 'needs_review') DEFAULT 'present'");
-        } else {
-            // SQLite: enum() is already string, no constraint needed
-            // Just ensure the column type is string (Laravel handles this)
-        }
+        // Laravel's enum() creates VARCHAR in PostgreSQL, so use a check
+        // constraint for the allowed status values.
+        DB::statement("ALTER TABLE attendance DROP CONSTRAINT IF EXISTS attendance_status_check");
+        DB::statement("ALTER TABLE attendance ADD CONSTRAINT attendance_status_check CHECK (status IN ('present', 'absent', 'leave', 'incomplete', 'needs_review'))");
+        DB::statement("ALTER TABLE attendance ALTER COLUMN status SET DEFAULT 'present'");
     }
 
     /**
@@ -44,15 +33,9 @@ return new class extends Migration
             $table->dropColumn('is_auto_corrected');
         });
 
-        // Revert status column
-        $driver = DB::getDriverName();
-
-        if ($driver === 'pgsql') {
-            DB::statement("ALTER TABLE attendance DROP CONSTRAINT IF EXISTS attendance_status_check");
-            DB::statement("ALTER TABLE attendance ADD CONSTRAINT attendance_status_check CHECK (status IN ('present', 'absent', 'leave'))");
-            DB::statement("ALTER TABLE attendance ALTER COLUMN status SET DEFAULT 'present'");
-        } elseif ($driver === 'mysql') {
-            DB::statement("ALTER TABLE attendance MODIFY COLUMN status ENUM('present', 'absent', 'leave') DEFAULT 'present'");
-        }
+        // Revert status constraint.
+        DB::statement("ALTER TABLE attendance DROP CONSTRAINT IF EXISTS attendance_status_check");
+        DB::statement("ALTER TABLE attendance ADD CONSTRAINT attendance_status_check CHECK (status IN ('present', 'absent', 'leave'))");
+        DB::statement("ALTER TABLE attendance ALTER COLUMN status SET DEFAULT 'present'");
     }
 };

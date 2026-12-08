@@ -250,7 +250,9 @@ const subscribe = async () => {
       payment_method: paymentMethod.value,
     }
 
-    const response = await axios.post('/billing/subscribe', payload)
+    const response = await axios.post('/billing/subscribe', payload, {
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    })
     const checkoutUrl =
       response.data?.data?.checkout_url ||
       response.data?.data?.checkoutUrl ||

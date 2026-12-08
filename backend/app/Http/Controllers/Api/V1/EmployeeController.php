@@ -72,8 +72,7 @@ class EmployeeController extends BaseApiController
      */
     public function import(ImportEmployeesRequest $request): JsonResponse
     {
-        $companyId = $request->user()->current_company_id
-            ?? $request->user()->companies()->select('companies.id')->value('companies.id');
+        $companyId = (int) app('active_company_id');
 
         try {
             $result = $this->employeeService->importFromCsv(

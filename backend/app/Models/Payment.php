@@ -4,10 +4,9 @@ namespace App\Models;
 
 use App\Models\Concerns\HasUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class Payment extends Model
+class Payment extends CompanyScopedModel
 {
     use HasFactory, HasUuid;
 
@@ -28,6 +27,11 @@ class Payment extends Model
         'paid_at',
         'cancelled_at',
         'metadata',
+        'idempotency_key',
+        'refunded_at',
+        'refund_provider_reference_id',
+        'refund_amount',
+        'refund_reason',
     ];
 
     protected $casts = [
@@ -36,6 +40,8 @@ class Payment extends Model
         'metadata' => 'array',
         'cancelled_at' => 'datetime',
         'billing_month' => 'date',
+        'refunded_at' => 'datetime',
+        'refund_amount' => 'decimal:2',
     ];
 
     /**
@@ -73,5 +79,10 @@ class Payment extends Model
     public function isCancelled(): bool
     {
         return $this->status === 'cancelled';
+    }
+
+    public function isRefunded(): bool
+    {
+        return $this->status === 'refunded';
     }
 }

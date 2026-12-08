@@ -7,7 +7,6 @@ Route::get('/', function () {
     return view('welcome');
 });
 // Session-based authentication routes
-Route::post('/login', [AuthController::class, 'login'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-Route::post('/register', [AuthController::class, 'register'])->name('register');
-
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth-register')->name('register');

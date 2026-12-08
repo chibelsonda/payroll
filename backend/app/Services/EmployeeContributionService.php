@@ -26,6 +26,11 @@ class EmployeeContributionService
      */
     public function assignContribution(array $data): EmployeeContribution
     {
+        // The employee ID may come from a request body, so resolve it through
+        // the company-scoped model before writing the assignment.
+        $employee = Employee::query()->findOrFail($data['employee_id']);
+        $data['employee_id'] = $employee->id;
+
         // Check if contribution already exists for this employee
         $existing = EmployeeContribution::where('employee_id', $data['employee_id'])
             ->where('contribution_id', $data['contribution_id'])

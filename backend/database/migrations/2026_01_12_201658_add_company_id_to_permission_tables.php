@@ -37,25 +37,17 @@ return new class extends Migration
                 $table->index($teamForeignKey, 'model_has_roles_company_foreign_key_index');
             });
 
-            // Drop existing primary key (PostgreSQL requires constraint name)
+            // Drop the existing primary key constraint by name.
             $pivotRole = $columnNames['role_pivot_key'] ?? 'role_id';
             $modelMorphKey = $columnNames['model_morph_key'] ?? 'model_id';
-            $driver = DB::getDriverName();
-
-            if ($driver === 'pgsql') {
-                // PostgreSQL: Find and drop the primary key constraint by name
-                $pkConstraint = DB::selectOne("
-                    SELECT constraint_name
-                    FROM information_schema.table_constraints
-                    WHERE table_name = '{$tableNames['model_has_roles']}'
-                    AND constraint_type = 'PRIMARY KEY'
-                ");
-                if ($pkConstraint) {
-                    DB::statement("ALTER TABLE {$tableNames['model_has_roles']} DROP CONSTRAINT {$pkConstraint->constraint_name}");
-                }
-            } else {
-                // MySQL/SQLite: Use standard syntax
-                DB::statement("ALTER TABLE {$tableNames['model_has_roles']} DROP PRIMARY KEY");
+            $pkConstraint = DB::selectOne("
+                SELECT constraint_name
+                FROM information_schema.table_constraints
+                WHERE table_name = '{$tableNames['model_has_roles']}'
+                AND constraint_type = 'PRIMARY KEY'
+            ");
+            if ($pkConstraint) {
+                DB::statement("ALTER TABLE {$tableNames['model_has_roles']} DROP CONSTRAINT {$pkConstraint->constraint_name}");
             }
 
             // Set default value for existing rows (use a default company_id or leave NULL for now)
@@ -76,25 +68,17 @@ return new class extends Migration
                 $table->index($teamForeignKey, 'model_has_permissions_company_foreign_key_index');
             });
 
-            // Drop existing primary key (PostgreSQL requires constraint name)
+            // Drop the existing primary key constraint by name.
             $pivotPermission = $columnNames['permission_pivot_key'] ?? 'permission_id';
             $modelMorphKey = $columnNames['model_morph_key'] ?? 'model_id';
-            $driver = DB::getDriverName();
-
-            if ($driver === 'pgsql') {
-                // PostgreSQL: Find and drop the primary key constraint by name
-                $pkConstraint = DB::selectOne("
-                    SELECT constraint_name
-                    FROM information_schema.table_constraints
-                    WHERE table_name = '{$tableNames['model_has_permissions']}'
-                    AND constraint_type = 'PRIMARY KEY'
-                ");
-                if ($pkConstraint) {
-                    DB::statement("ALTER TABLE {$tableNames['model_has_permissions']} DROP CONSTRAINT {$pkConstraint->constraint_name}");
-                }
-            } else {
-                // MySQL/SQLite: Use standard syntax
-                DB::statement("ALTER TABLE {$tableNames['model_has_permissions']} DROP PRIMARY KEY");
+            $pkConstraint = DB::selectOne("
+                SELECT constraint_name
+                FROM information_schema.table_constraints
+                WHERE table_name = '{$tableNames['model_has_permissions']}'
+                AND constraint_type = 'PRIMARY KEY'
+            ");
+            if ($pkConstraint) {
+                DB::statement("ALTER TABLE {$tableNames['model_has_permissions']} DROP CONSTRAINT {$pkConstraint->constraint_name}");
             }
 
             // Add new primary key with company_id
@@ -115,20 +99,14 @@ return new class extends Migration
         if (Schema::hasTable($tableNames['model_has_permissions']) && Schema::hasColumn($tableNames['model_has_permissions'], $teamForeignKey)) {
             $pivotPermission = $columnNames['permission_pivot_key'] ?? 'permission_id';
             $modelMorphKey = $columnNames['model_morph_key'] ?? 'model_id';
-            $driver = DB::getDriverName();
-
-            if ($driver === 'pgsql') {
-                $pkConstraint = DB::selectOne("
-                    SELECT constraint_name
-                    FROM information_schema.table_constraints
-                    WHERE table_name = '{$tableNames['model_has_permissions']}'
-                    AND constraint_type = 'PRIMARY KEY'
-                ");
-                if ($pkConstraint) {
-                    DB::statement("ALTER TABLE {$tableNames['model_has_permissions']} DROP CONSTRAINT {$pkConstraint->constraint_name}");
-                }
-            } else {
-                DB::statement("ALTER TABLE {$tableNames['model_has_permissions']} DROP PRIMARY KEY");
+            $pkConstraint = DB::selectOne("
+                SELECT constraint_name
+                FROM information_schema.table_constraints
+                WHERE table_name = '{$tableNames['model_has_permissions']}'
+                AND constraint_type = 'PRIMARY KEY'
+            ");
+            if ($pkConstraint) {
+                DB::statement("ALTER TABLE {$tableNames['model_has_permissions']} DROP CONSTRAINT {$pkConstraint->constraint_name}");
             }
             DB::statement("ALTER TABLE {$tableNames['model_has_permissions']} ADD PRIMARY KEY ({$pivotPermission}, {$modelMorphKey}, model_type)");
 
@@ -142,20 +120,14 @@ return new class extends Migration
         if (Schema::hasTable($tableNames['model_has_roles']) && Schema::hasColumn($tableNames['model_has_roles'], $teamForeignKey)) {
             $pivotRole = $columnNames['role_pivot_key'] ?? 'role_id';
             $modelMorphKey = $columnNames['model_morph_key'] ?? 'model_id';
-            $driver = DB::getDriverName();
-
-            if ($driver === 'pgsql') {
-                $pkConstraint = DB::selectOne("
-                    SELECT constraint_name
-                    FROM information_schema.table_constraints
-                    WHERE table_name = '{$tableNames['model_has_roles']}'
-                    AND constraint_type = 'PRIMARY KEY'
-                ");
-                if ($pkConstraint) {
-                    DB::statement("ALTER TABLE {$tableNames['model_has_roles']} DROP CONSTRAINT {$pkConstraint->constraint_name}");
-                }
-            } else {
-                DB::statement("ALTER TABLE {$tableNames['model_has_roles']} DROP PRIMARY KEY");
+            $pkConstraint = DB::selectOne("
+                SELECT constraint_name
+                FROM information_schema.table_constraints
+                WHERE table_name = '{$tableNames['model_has_roles']}'
+                AND constraint_type = 'PRIMARY KEY'
+            ");
+            if ($pkConstraint) {
+                DB::statement("ALTER TABLE {$tableNames['model_has_roles']} DROP CONSTRAINT {$pkConstraint->constraint_name}");
             }
             DB::statement("ALTER TABLE {$tableNames['model_has_roles']} ADD PRIMARY KEY ({$pivotRole}, {$modelMorphKey}, model_type)");
 

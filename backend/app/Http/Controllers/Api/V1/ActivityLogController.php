@@ -13,7 +13,9 @@ class ActivityLogController extends BaseApiController
 {
     public function __construct(
         protected ActivityLogService $activityLogService
-    ) {}
+    ) {
+        $this->middleware('role:owner|admin');
+    }
 
     /**
      * Display a listing of the resource.
@@ -37,7 +39,7 @@ class ActivityLogController extends BaseApiController
             $query->where('subject_type', $request->input('subject_type'));
         }
 
-        $perPage = $request->input('per_page', 15);
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
         $activityLogs = $query->paginate($perPage);
 
         $meta = [

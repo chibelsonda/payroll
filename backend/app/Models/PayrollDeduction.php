@@ -5,12 +5,13 @@ namespace App\Models;
 use App\Enums\DeductionType;
 use App\Models\Concerns\HasUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class PayrollDeduction extends Model
+class PayrollDeduction extends RelationCompanyScopedModel
 {
     use HasFactory, HasUuid;
+
+    protected static string $companyScopeRelation = 'payroll.payrollRun';
 
     protected $fillable = [
         'uuid',

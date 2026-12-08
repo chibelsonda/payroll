@@ -80,7 +80,7 @@ Before you begin, ensure you have the following installed:
 - **Composer** >= 2.0
 - **Node.js** >= 20.19.0 or >= 22.12.0
 - **npm** >= 9.0
-- **SQLite** (or MySQL/PostgreSQL if preferred)
+- **PostgreSQL** 14+
 
 ## 🔧 Installation
 
@@ -103,8 +103,7 @@ Before you begin, ensure you have the following installed:
    # Generate application key
    php artisan key:generate
    
-   # Create database file (SQLite)
-   touch database/database.sqlite
+   # Create the PostgreSQL database first, then configure backend/.env
    
    # Run migrations
    php artisan migrate
@@ -131,8 +130,12 @@ Before you begin, ensure you have the following installed:
    APP_DEBUG=true
    APP_URL=http://localhost:8000
    
-   DB_CONNECTION=sqlite
-   DB_DATABASE=/absolute/path/to/backend/database/database.sqlite
+   DB_CONNECTION=pgsql
+   DB_HOST=127.0.0.1
+   DB_PORT=5432
+   DB_DATABASE=payroll
+   DB_USERNAME=postgres
+   DB_PASSWORD=your-password
    
    SESSION_DRIVER=file
    SESSION_LIFETIME=120
@@ -461,8 +464,8 @@ The frontend uses Vuetify components with a custom theme. Key components include
 - Verify session configuration in `.env`
 
 **Database errors:**
-- Ensure SQLite file exists: `touch backend/database/database.sqlite`
-- Check file permissions on the database file
+- Confirm PostgreSQL is running and the `DB_*` values in `backend/.env` are correct
+- Confirm the configured PostgreSQL user can access the `DB_DATABASE` database
 - Run migrations: `php artisan migrate:fresh --seed`
 
 **Frontend build errors:**

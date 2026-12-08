@@ -32,7 +32,7 @@ class AttendanceLogController extends BaseApiController
             }
         }
 
-        $logs = $this->attendanceLogService->getAttendanceLogs($employeeId, $date);
+        $logs = $this->attendanceLogService->getAttendanceLogs($employeeId, $date, $request->user());
 
         return $this->successResponse(
             AttendanceLogResource::collection($logs),
@@ -57,6 +57,7 @@ class AttendanceLogController extends BaseApiController
      */
     public function destroy(AttendanceLog $log): JsonResponse
     {
+        abort_unless(request()->user()->hasAnyRole(['owner', 'admin', 'hr']), 403);
         try {
             $this->attendanceLogService->deleteAttendanceLog($log);
             return $this->noContentResponse('Attendance log deleted successfully');

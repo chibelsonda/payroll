@@ -3,20 +3,25 @@
 namespace App\Services;
 
 use App\Exceptions\InvalidCredentialsException;
+use App\Exceptions\TwoFactorAuthenticationException;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\PermissionRegistrar;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 
 class AuthService
 {
     protected UserService $userService;
+    protected TwoFactorService $twoFactorService;
 
-    public function __construct(UserService $userService)
+    public function __construct(UserService $userService, TwoFactorService $twoFactorService)
     {
         $this->userService = $userService;
+        $this->twoFactorService = $twoFactorService;
     }
     /**
      * Register a new user and create associated records
@@ -31,22 +36,15 @@ class AuthService
         // Users don't get roles until they create/join a company
         unset($data['role']);
 
-        // Check if user already exists (e.g., from a pending invitation)
+        // Registration must never overwrite an existing account. Invited existing
+        // users should authenticate normally and then accept the invitation token.
         $existingUser = User::where('email', $data['email'])->first();
 
         if ($existingUser) {
-            // User already exists - update their password and profile info
-            // This handles the case where a user was invited but hasn't registered yet
-            $existingUser->update([
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'password' => Hash::make($data['password']),
-            ]);
-            $user = $existingUser->fresh();
-        } else {
-            // Create new user
-            $user = $this->userService->createUser($data);
+            throw new InvalidArgumentException('An account already exists for this email address.');
         }
+
+        $user = $this->userService->createUser($data);
 
         // Do NOT assign roles during registration - user has no company yet
         // Roles will be assigned when user creates a company (becomes owner/admin)
@@ -58,47 +56,17 @@ class AuthService
         // Always log in the user after registration (for public self-registration)
         Auth::login($user);
 
+        if (request()->hasSession()) {
+            request()->session()->regenerate();
+        }
+
         // Trigger email verification notification
         event(new Registered($user));
 
         return [
             'user' => $user,
+            'token' => $user->createToken('api')->plainTextToken,
         ];
-    }
-
-    /**
-     * Assign Spatie role to user based on role field
-     *
-     * During registration, roles are assigned with NULL company_id since
-     * users haven't been associated with a company yet. Roles can be
-     * re-assigned to specific companies later when users join companies.
-     *
-     * @param User $user The user instance
-     * @param string $role The role from registration (admin, staff, employee)
-     * @param int|null $companyId Optional company ID to assign role for specific company
-     * @return void
-     */
-    protected function assignRoleToUser(User $user, string $role, ?int $companyId = null): void
-    {
-        // Map role field to Spatie roles
-        $spatieRole = match ($role) {
-            'admin' => 'admin',
-            'staff' => 'staff',
-            'employee' => 'user', // Employee maps to 'user' role in Spatie
-            default => 'user',  // Default to 'user' role
-        };
-
-        // Set team context if company_id is provided
-        $registrar = app(PermissionRegistrar::class);
-        $previousTeamId = $registrar->getPermissionsTeamId();
-
-        try {
-            $registrar->setPermissionsTeamId($companyId);
-            $user->assignRole($spatieRole);
-        } finally {
-            // Restore previous team context
-            $registrar->setPermissionsTeamId($previousTeamId);
-        }
     }
 
     /**
@@ -108,14 +76,33 @@ class AuthService
      * @return array Array containing the authenticated user
      * @throws \Exception If credentials are invalid
      */
-    public function login(array $credentials): array
+    public function login(array $credentials, ?Request $request = null): array
     {
-        if (!Auth::attempt($credentials, true)) {
+        $otp = $credentials['otp'] ?? null;
+        unset($credentials['otp']);
+
+        if (!Auth::attempt($credentials)) {
             throw new InvalidCredentialsException();
+        }
+
+        $request ??= request();
+
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
         }
 
         /** @var User $user */
         $user = Auth::user();
+
+        if ($user->hasTwoFactorEnabled() && ! $this->twoFactorService->verify($user, $otp)) {
+            Auth::guard('web')->logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+            }
+            throw new TwoFactorAuthenticationException($otp
+                ? 'The two-factor authentication code is invalid.'
+                : 'A two-factor authentication code is required.');
+        }
 
         // Only load employee relationship if user is an employee
         if ($user->isEmployee()) {
@@ -124,6 +111,7 @@ class AuthService
 
         return [
             'user' => $user,
+            'token' => $user->createToken('api')->plainTextToken,
         ];
     }
 
@@ -135,9 +123,70 @@ class AuthService
      */
     public function logout(Request $request): void
     {
+        $user = $request->user();
+
+        if ($user?->currentAccessToken()) {
+            $user->currentAccessToken()->delete();
+        }
+
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+    }
+
+    /**
+     * Send a password reset link without revealing whether an email exists.
+     */
+    public function sendPasswordResetLink(string $email): void
+    {
+        Password::sendResetLink(['email' => $email]);
+    }
+
+    /**
+     * Reset a password and invalidate all existing API tokens and sessions.
+     */
+    public function resetPassword(array $data): void
+    {
+        $status = Password::reset(
+            $data,
+            function (User $user, string $password): void {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                $user->tokens()->delete();
+            }
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            throw new InvalidArgumentException(__($status));
+        }
+    }
+
+    /**
+     * Change the authenticated user's password after verifying the old one.
+     */
+    public function changePassword(User $user, string $currentPassword, string $newPassword): void
+    {
+        if (! Hash::check($currentPassword, $user->password)) {
+            throw new InvalidArgumentException('The current password is incorrect.');
+        }
+
+        $user->forceFill([
+            'password' => Hash::make($newPassword),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        $user->tokens()->delete();
+    }
+
+    public function twoFactorService(): TwoFactorService
+    {
+        return $this->twoFactorService;
     }
 
     /**

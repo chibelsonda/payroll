@@ -41,8 +41,25 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::controller(WebhookController::class)->group(function () {
         Route::post('webhooks/paymongo', 'paymongo')->name('webhooks.paymongo');
     });
-    Route::controller(BillingController::class)->group(function () {
-        Route::get('billing/status', 'status')->name('billing.status');
+    Route::controller(AuthController::class)->group(function () {
+        Route::post('register', 'register')
+            ->middleware('throttle:auth-register')
+            ->name('auth.register');
+        Route::post('auth/register', 'register')
+            ->middleware('throttle:auth-register')
+            ->name('auth.register.prefixed');
+        Route::post('login', 'login')
+            ->middleware('throttle:login')
+            ->name('auth.login');
+        Route::post('auth/login', 'login')
+            ->middleware('throttle:login')
+            ->name('auth.login.prefixed');
+        Route::post('auth/forgot-password', 'forgotPassword')
+            ->middleware('throttle:password-reset')
+            ->name('auth.password.email');
+        Route::post('auth/reset-password', 'resetPassword')
+            ->middleware('throttle:password-reset')
+            ->name('auth.password.reset');
     });
     Route::controller(EmailVerificationController::class)->group(function () {
         Route::get('email/verify/{uuid}/{hash}', 'verify')
@@ -52,6 +69,23 @@ Route::prefix('v1')->name('v1.')->group(function () {
 
     // Protected routes (require authentication)
     Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+        Route::controller(AuthController::class)->group(function () {
+            Route::post('logout', 'logout')->name('auth.logout');
+            Route::post('auth/logout', 'logout')->name('auth.logout.prefixed');
+            Route::post('auth/password', 'changePassword')
+                ->middleware('verified')
+                ->name('auth.password.change');
+            Route::post('auth/2fa/setup', 'twoFactorSetup')
+                ->middleware('verified')
+                ->name('auth.2fa.setup');
+            Route::post('auth/2fa/confirm', 'twoFactorConfirm')
+                ->middleware('verified')
+                ->name('auth.2fa.confirm');
+            Route::post('auth/2fa/disable', 'twoFactorDisable')
+                ->middleware('verified')
+                ->name('auth.2fa.disable');
+        });
+
         // Auth routes (no company context needed, but try to set it if header is present)
         Route::controller(AuthController::class)->middleware('active.company')->group(function () {
             Route::get('/user', 'user')->name('auth.user');
@@ -81,9 +115,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
         });
 
         // Company-scoped routes (require active company context)
-        Route::middleware(['ensure.user.has.company', 'active.company', 'verified'])->group(function () {
+        Route::middleware(['ensure.user.has.company', 'active.company', 'verified', 'company.route.scope'])->group(function () {
             // Invitations routes
-            Route::controller(InvitationController::class)->group(function () {
+            Route::controller(InvitationController::class)->middleware('role:owner|admin')->group(function () {
                 Route::get('invitations', 'index')->name('invitations.index');
                 Route::post('invitations', 'store')->name('invitations.store');
                 Route::delete('invitations/{invitation:uuid}', 'destroy')->name('invitations.destroy');
@@ -127,13 +161,17 @@ Route::prefix('v1')->name('v1.')->group(function () {
             });
 
             // Holidays routes
-            Route::apiResource('holidays', HolidayController::class);
+            Route::apiResource('holidays', HolidayController::class)
+                ->middleware('role:owner|admin|hr');
 
             // Shifts routes
-            Route::apiResource('shifts', ShiftController::class);
+            Route::apiResource('shifts', ShiftController::class)
+                ->middleware('role:owner|admin|hr');
 
             // Reports routes
-            Route::controller(ReportController::class)->prefix('reports')->name('reports.')->group(function () {
+            Route::controller(ReportController::class)->prefix('reports')->name('reports.')
+                ->middleware('role:owner|admin|hr|payroll')
+                ->group(function () {
                 Route::get('payroll-summary', 'payrollSummary')->name('payroll-summary');
                 Route::get('tax-report', 'taxReport')->name('tax-report');
                 Route::get('contribution-report', 'contributionReport')->name('contribution-report');
@@ -146,15 +184,19 @@ Route::prefix('v1')->name('v1.')->group(function () {
             // Billing routes
             Route::controller(BillingController::class)->prefix('billing')->name('billing.')->group(function () {
                 Route::get('plans', 'plans')->name('plans');
-                Route::post('subscribe', 'subscribe')->name('subscribe');
+                Route::post('subscribe', 'subscribe')->middleware('role:owner|admin')->name('subscribe');
                 Route::get('subscription', 'subscription')->name('subscription');
                 Route::get('current-subscription', 'currentSubscription')->name('current-subscription');
                 Route::get('payments', 'payments')->name('payments');
-                Route::get('cancel', 'cancel')->name('cancel');
+                Route::get('status', 'status')->name('status');
+                Route::post('cancel', 'cancel')->middleware('role:owner|admin')->name('cancel');
+                Route::post('refund', 'refund')->middleware('role:owner|admin')->name('refund');
             });
 
             // Payroll routes
-            Route::controller(PayrollController::class)->prefix('payroll-runs')->name('payroll-runs.')->group(function () {
+            Route::controller(PayrollController::class)->prefix('payroll-runs')->name('payroll-runs.')
+                ->middleware('role:owner|admin|payroll')
+                ->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/', 'store')->name('store');
                 Route::get('/{payrollRunUuid}', 'showPayrollRun')->name('show');
@@ -163,7 +205,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::post('/{payrollRunUuid}/generate', 'generatePayroll')->name('generate');
                 Route::post('/{payrollRunUuid}/finalize', 'finalize')->name('finalize');
             });
-            Route::controller(PayrollController::class)->group(function () {
+            Route::controller(PayrollController::class)->middleware('role:owner|admin|payroll')->group(function () {
                 Route::get('payrolls/{payrollUuid}', 'show')->name('payrolls.show');
             });
 
@@ -181,33 +223,39 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::apiResource('attendances', AttendanceController::class)->except(['store', 'update']);
 
             // Deduction routes
-            Route::apiResource('deductions', DeductionController::class);
+            Route::apiResource('deductions', DeductionController::class)
+                ->middleware('role:owner|admin|payroll');
 
             // Employee Allowance routes
-            Route::apiResource('employee-allowances', EmployeeAllowanceController::class);
+            Route::apiResource('employee-allowances', EmployeeAllowanceController::class)
+                ->middleware('role:owner|admin|hr|payroll');
 
             // Leave Request routes
             Route::controller(LeaveRequestController::class)->prefix('leave-requests')->name('leave-requests.')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/', 'store')->name('store');
                 Route::get('/{leaveRequest}', 'show')->name('show');
-                Route::post('/{leaveRequest}/approve', 'approve')->name('approve');
-                Route::post('/{leaveRequest}/reject', 'reject')->name('reject');
+                Route::post('/{leaveRequest}/approve', 'approve')
+                    ->middleware('role:owner|admin|hr')
+                    ->name('approve');
+                Route::post('/{leaveRequest}/reject', 'reject')
+                    ->middleware('role:owner|admin|hr')
+                    ->name('reject');
                 Route::delete('/{leaveRequest}', 'destroy')->name('destroy');
             });
 
             // Loan routes
             Route::controller(LoanController::class)->prefix('loans')->name('loans.')->group(function () {
                 Route::get('/', 'index')->name('index');
-                Route::post('/', 'store')->name('store');
+                Route::post('/', 'store')->middleware('role:owner|admin|hr|payroll')->name('store');
                 Route::get('/{loan}', 'show')->name('show');
-                Route::put('/{loan}', 'update')->name('update');
-                Route::delete('/{loan}', 'destroy')->name('destroy');
+                Route::put('/{loan}', 'update')->middleware('role:owner|admin|hr|payroll')->name('update');
+                Route::delete('/{loan}', 'destroy')->middleware('role:owner|admin|hr|payroll')->name('destroy');
                 Route::get('/{loan}/payments', 'payments')->name('payments');
             });
 
             // Owner/Admin-only routes for salary, contribution, and employee assignment management
-            Route::middleware('role:owner|admin')->group(function () {
+            Route::middleware('role:owner|admin|payroll')->group(function () {
                 // Salary routes
                 Route::controller(SalaryController::class)->prefix('salaries')->name('salaries.')->group(function () {
                     Route::get('/', 'index')->name('index');

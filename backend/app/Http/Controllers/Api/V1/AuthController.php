@@ -9,6 +9,7 @@ use App\Http\Resources\UserResource;
 use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends BaseApiController
 {
@@ -29,11 +30,15 @@ class AuthController extends BaseApiController
     {
         $result = $this->authService->register($request->validated());
 
-        // Explicitly save the session to ensure the cookie is set before response
-        $request->session()->save();
+        if ($request->hasSession()) {
+            $request->session()->save();
+        }
 
         return $this->createdResponse(
-            null,
+            [
+                'user' => new UserResource($result['user']),
+                'token' => $result['token'],
+            ],
             'Registration successful. Please verify your email.'
         );
     }
@@ -46,9 +51,10 @@ class AuthController extends BaseApiController
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $result = $this->authService->login($request->only('email', 'password'));
+        $result = $this->authService->login($request->only('email', 'password', 'otp'), $request);
         return $this->successResponse([
             'user' => new UserResource($result['user']),
+            'token' => $result['token'],
         ], 'Login successful');
     }
 
@@ -62,6 +68,99 @@ class AuthController extends BaseApiController
     {
         $this->authService->logout($request);
         return $this->successResponse(null, 'Logged out successfully');
+    }
+
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $request->validate(['email' => ['required', 'email']]);
+        $this->authService->sendPasswordResetLink(strtolower($request->string('email')->toString()));
+
+        return $this->successResponse(null, 'If the account exists, a password reset link has been sent.');
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+        ]);
+
+        try {
+            $this->authService->resetPassword($validated);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['email' => [$e->getMessage()]]);
+        }
+
+        return $this->successResponse(null, 'Password reset successfully.');
+    }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+        ]);
+
+        try {
+            $this->authService->changePassword(
+                $request->user(),
+                $validated['current_password'],
+                $validated['password']
+            );
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['current_password' => [$e->getMessage()]]);
+        }
+
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+
+        return $this->successResponse(null, 'Password changed successfully.');
+    }
+
+    public function twoFactorSetup(Request $request): JsonResponse
+    {
+        try {
+            $setup = $this->authService->twoFactorService()->beginSetup($request->user());
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['two_factor' => [$e->getMessage()]]);
+        }
+
+        return $this->successResponse($setup, 'Two-factor authentication setup started.');
+    }
+
+    public function twoFactorConfirm(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['code' => ['required', 'digits:6']]);
+
+        try {
+            $result = $this->authService->twoFactorService()->confirmSetup($request->user(), $validated['code']);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['code' => [$e->getMessage()]]);
+        }
+
+        return $this->successResponse($result, 'Two-factor authentication enabled. Store your recovery codes securely.');
+    }
+
+    public function twoFactorDisable(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+            'code' => ['required', 'string', 'max:32'],
+        ]);
+
+        try {
+            $this->authService->twoFactorService()->disable(
+                $request->user(),
+                $validated['password'],
+                $validated['code']
+            );
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['code' => [$e->getMessage()]]);
+        }
+
+        return $this->successResponse(null, 'Two-factor authentication disabled.');
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Contracts\PaymentGatewayInterface;
 use App\Models\Payment;
 use App\Services\Payments\DTOs\PaymentGatewayCheckoutResponse;
 use App\Services\Payments\DTOs\PaymentGatewayWebhookResult;
+use App\Services\Payments\DTOs\PaymentGatewayRefundResponse;
 use Illuminate\Http\Client\Response;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -106,6 +107,47 @@ abstract class BasePayMongoGateway implements PaymentGatewayInterface
         );
     }
 
+    public function refund(Payment $payment, ?string $reason = null): PaymentGatewayRefundResponse
+    {
+        if (! $payment->paymongo_payment_intent_id) {
+            throw new \InvalidArgumentException('Payment intent is required to refund this payment.');
+        }
+
+        $response = Http::withBasicAuth($this->secretKey, '')
+            ->post("{$this->apiUrl}/refunds", [
+                'data' => [
+                    'attributes' => [
+                        'amount' => (int) ($payment->amount * 100),
+                        'payment_intent_id' => $payment->paymongo_payment_intent_id,
+                        'reason' => $reason ?: 'requested_by_customer',
+                    ],
+                ],
+            ]);
+
+        if (! $response->successful()) {
+            Log::error('PayMongo refund failed', [
+                'status' => $response->status(),
+                'body' => $response->body(),
+                'payment_id' => $payment->id,
+            ]);
+
+            throw new \RuntimeException('Failed to create PayMongo refund.');
+        }
+
+        $data = $response->json('data', []);
+        $referenceId = data_get($data, 'id');
+
+        if (! $referenceId) {
+            throw new \RuntimeException('Invalid response from PayMongo refund.');
+        }
+
+        return new PaymentGatewayRefundResponse(
+            referenceId: $referenceId,
+            status: data_get($data, 'attributes.status', 'refunded'),
+            metadata: data_get($data, 'attributes', []),
+        );
+    }
+
     /**
      * Verify webhook signature and extract payment data
      */
@@ -150,6 +192,18 @@ abstract class BasePayMongoGateway implements PaymentGatewayInterface
             );
         }
 
+        if (! ctype_digit((string) $timestamp)) {
+            throw new InvalidArgumentException('Invalid PayMongo signature timestamp');
+        }
+
+        if (empty($this->webhookSecret)) {
+            throw new InvalidArgumentException('PayMongo webhook secret is not configured');
+        }
+
+        if (abs(now()->timestamp - (int) $timestamp) > (int) config('payments.webhook_tolerance', 300)) {
+            throw new InvalidArgumentException('Expired PayMongo webhook signature');
+        }
+
         // Verify HMAC
         $signedPayload = $timestamp . '.' . $payload;
         $expected = hash_hmac('sha256', $signedPayload, $this->webhookSecret);
@@ -166,6 +220,12 @@ abstract class BasePayMongoGateway implements PaymentGatewayInterface
 
         $eventType = data_get($decoded, 'data.attributes.type');
 
+        if (! is_string($eventType) || $eventType === '') {
+            throw new InvalidArgumentException('Webhook event type is missing');
+        }
+
+        $eventId = (string) (data_get($decoded, 'data.id') ?: hash('sha256', $payload));
+
         // Normalize reference ID
         $referenceId =
             data_get($decoded, 'data.attributes.data.id') // cs_*
@@ -176,8 +236,9 @@ abstract class BasePayMongoGateway implements PaymentGatewayInterface
         }
 
         $status =
-            str_contains($eventType, 'paid') ? 'paid' :
-            (str_contains($eventType, 'failed') ? 'failed' : 'pending');
+            (str_contains($eventType, 'refund') || str_contains($eventType, 'refunded')) ? 'refunded' :
+            (str_contains($eventType, 'paid') ? 'paid' :
+            (str_contains($eventType, 'failed') ? 'failed' : 'pending'));
 
         // Extract paid_at from all known PayMongo locations
         $paidAtRaw =
@@ -203,6 +264,7 @@ abstract class BasePayMongoGateway implements PaymentGatewayInterface
         return new PaymentGatewayWebhookResult(
             status: $status,
             referenceId: $referenceId,
+            eventId: $eventId,
             paidAt: $paidAt,
             rawData: $decoded['data']
         );

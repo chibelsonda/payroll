@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class EmployeeContribution extends Model
+class EmployeeContribution extends RelationCompanyScopedModel
 {
     use HasFactory;
+
+    protected static string $companyScopeRelation = 'employee';
 
     protected $fillable = [
         'employee_id',

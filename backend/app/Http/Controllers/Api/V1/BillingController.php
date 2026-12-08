@@ -39,6 +39,13 @@ class BillingController extends BaseApiController
     {
         $validated = $request->validated();
         $company = $request->attributes->get('active_company');
+        $idempotencyKey = trim((string) $request->header('Idempotency-Key'));
+
+        if ($idempotencyKey !== '' && (strlen($idempotencyKey) > 255 || ! preg_match('/^[A-Za-z0-9._:-]+$/', $idempotencyKey))) {
+            return $this->validationErrorResponse([
+                'Idempotency-Key' => ['The Idempotency-Key header contains invalid characters or is too long.'],
+            ]);
+        }
 
         if (!$company) {
             return $this->errorResponse('Company context is required', [], [], 403);
@@ -62,6 +69,7 @@ class BillingController extends BaseApiController
                 [
                     'success_url' => $request->input('success_url'),
                     'cancel_url' => $request->input('cancel_url'),
+                    'idempotency_key' => $idempotencyKey !== '' ? $idempotencyKey : null,
                 ]
             );
 
@@ -71,8 +79,13 @@ class BillingController extends BaseApiController
                 'checkout_url' => $result['checkout_url'],
             ], 'Subscription created successfully. Please complete payment.');
         } catch (\Exception $e) {
+            Log::error('Subscription payment initiation failed', [
+                'exception' => get_class($e),
+                'company_id' => $company->id,
+            ]);
+
             return $this->errorResponse(
-                'Failed to create subscription: ' . $e->getMessage(),
+                'Failed to create subscription. Please try again later.',
                 [],
                 [],
                 500
@@ -137,7 +150,7 @@ class BillingController extends BaseApiController
             return $this->errorResponse('Company context is required', [], [], 403);
         }
 
-        $perPage = $request->input('per_page', 15);
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
         $payments = $this->billingService->getCompanyPayments($company, $perPage);
 
         return $this->successResponse(
@@ -209,5 +222,38 @@ class BillingController extends BaseApiController
             $this->billingService->buildPaymentStatusPayload($payment),
             'Payment status retrieved'
         );
+    }
+
+    public function refund(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'payment_intent_id' => ['required_without:reference_id', 'string', 'max:255'],
+            'reference_id' => ['required_without:payment_intent_id', 'string', 'max:255'],
+            'reason' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $company = $request->attributes->get('active_company');
+
+        if (! $company) {
+            return $this->errorResponse('Company context is required', [], [], 403);
+        }
+
+        $reference = $validated['payment_intent_id'] ?? $validated['reference_id'];
+
+        try {
+            $payment = $this->billingService->refundPayment(
+                $company,
+                $reference,
+                $request->user(),
+                $validated['reason'] ?? null
+            );
+
+            return $this->successResponse(new PaymentResource($payment), 'Payment refunded successfully');
+        } catch (\InvalidArgumentException|DomainException $e) {
+            return $this->errorResponse($e->getMessage(), [], [], 400);
+        } catch (\Throwable $e) {
+            Log::error('Payment refund failed', ['exception' => get_class($e)]);
+            return $this->errorResponse('Failed to refund payment', [], [], 500);
+        }
     }
 }

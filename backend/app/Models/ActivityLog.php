@@ -4,15 +4,15 @@ namespace App\Models;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
-class ActivityLog extends Model
+class ActivityLog extends CompanyScopedModel
 {
     use HasFactory;
 
     protected $fillable = [
+        'company_id',
         'user_id',
         'subject_type',
         'subject_id',

@@ -12,9 +12,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Make employee_id nullable first using raw SQL (for PostgreSQL compatibility)
+        // employee_id is removed by the following migration. Make it nullable
+        // while its values are copied into employee_no.
         DB::statement('ALTER TABLE employees ALTER COLUMN employee_id DROP NOT NULL');
-        DB::statement('ALTER TABLE employees DROP CONSTRAINT IF EXISTS employees_employee_id_unique');
+        DB::statement('DROP INDEX IF EXISTS students_student_id_unique');
         
         Schema::table('employees', function (Blueprint $table) {
             // Add new foreign key columns

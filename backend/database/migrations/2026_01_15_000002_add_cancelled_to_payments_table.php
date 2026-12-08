@@ -15,18 +15,8 @@ return new class extends Migration
             }
         });
 
-        $driver = DB::getDriverName();
-
-        if ($driver === 'mysql') {
-            DB::statement("ALTER TABLE payments MODIFY status ENUM('pending','paid','failed','expired','cancelled') DEFAULT 'pending'");
-        } elseif ($driver === 'pgsql') {
-            // Use a text column to simplify enum extension on PostgreSQL
-            DB::statement("ALTER TABLE payments ALTER COLUMN status TYPE VARCHAR(20)");
-        } else {
-            Schema::table('payments', function (Blueprint $table) {
-                $table->string('status', 20)->default('pending')->change();
-            });
-        }
+        // Use a text column to simplify status extension on PostgreSQL.
+        DB::statement("ALTER TABLE payments ALTER COLUMN status TYPE VARCHAR(20)");
     }
 
     public function down(): void
@@ -37,16 +27,6 @@ return new class extends Migration
             }
         });
 
-        $driver = DB::getDriverName();
-
-        if ($driver === 'mysql') {
-            DB::statement("ALTER TABLE payments MODIFY status ENUM('pending','paid','failed','expired') DEFAULT 'pending'");
-        } elseif ($driver === 'pgsql') {
-            DB::statement("ALTER TABLE payments ALTER COLUMN status TYPE VARCHAR(10)");
-        } else {
-            Schema::table('payments', function (Blueprint $table) {
-                $table->enum('status', ['pending','paid','failed','expired'])->default('pending')->change();
-            });
-        }
+        DB::statement("ALTER TABLE payments ALTER COLUMN status TYPE VARCHAR(10)");
     }
 };

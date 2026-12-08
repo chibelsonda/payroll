@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use App\Models\Employee;
 use App\Policies\EmployeePolicy;
 use App\Services\Payments\PayMongo\PayMongoWebhookGateway;
@@ -25,9 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(PayMongoWebhookGateway::class, function () {
-            return new PayMongoWebhookGateway(
-                config('services.paymongo.webhook_secret')
-            );
+            return new PayMongoWebhookGateway();
         });
     }
 
@@ -38,6 +39,20 @@ class AppServiceProvider extends ServiceProvider
     {
         // Register policies
         $this->registerPolicies();
+
+        RateLimiter::for('login', function (Request $request) {
+            $email = strtolower((string) $request->input('email'));
+
+            return Limit::perMinute(5)->by($email . '|' . $request->ip());
+        });
+
+        RateLimiter::for('auth-register', function (Request $request) {
+            return Limit::perMinute(3)->by($request->ip());
+        });
+
+        RateLimiter::for('password-reset', function (Request $request) {
+            return Limit::perMinute(3)->by(strtolower((string) $request->input('email')) . '|' . $request->ip());
+        });
     }
 
     /**

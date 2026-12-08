@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ConvertsUuidsToIds;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Models\Employee;
 
 class StoreLeaveRequestRequest extends FormRequest
 {
@@ -14,7 +15,16 @@ class StoreLeaveRequestRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        if ($user?->hasAnyRole(['owner', 'admin', 'hr', 'payroll'])) {
+            return true;
+        }
+
+        return $user?->employee
+            && Employee::whereKey($this->input('employee_id'))
+                ->where('user_id', $user->id)
+                ->exists();
     }
 
     /**

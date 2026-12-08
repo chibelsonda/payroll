@@ -10,6 +10,7 @@ use App\Http\Resources\LoanResource;
 use App\Models\Loan;
 use App\Services\LoanService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class LoanController extends BaseApiController
 {
@@ -20,9 +21,9 @@ class LoanController extends BaseApiController
     /**
      * Get all loans with pagination
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $loans = $this->loanService->getAllLoans();
+        $loans = $this->loanService->getAllLoans($request->user());
 
         $meta = [
             'pagination' => [
@@ -60,6 +61,11 @@ class LoanController extends BaseApiController
      */
     public function show(Loan $loan): JsonResponse
     {
+        if ($loan->employee?->user_id !== request()->user()->id
+            && ! request()->user()->hasAnyRole(['owner', 'admin', 'hr', 'payroll'])) {
+            abort(403);
+        }
+
         $loan = $loan->load(['employee.user']);
         return $this->successResponse(
             new LoanResource($loan),
@@ -93,6 +99,11 @@ class LoanController extends BaseApiController
      */
     public function payments(Loan $loan): JsonResponse
     {
+        if ($loan->employee?->user_id !== request()->user()->id
+            && ! request()->user()->hasAnyRole(['owner', 'admin', 'hr', 'payroll'])) {
+            abort(403);
+        }
+
         $payments = $this->loanService->getLoanPayments($loan);
         return $this->successResponse(
             LoanPaymentResource::collection($payments),

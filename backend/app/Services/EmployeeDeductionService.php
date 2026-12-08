@@ -26,6 +26,11 @@ class EmployeeDeductionService
      */
     public function assignDeduction(array $data): EmployeeDeduction
     {
+        // The employee ID may come from a request body, so resolve it through
+        // the company-scoped model before writing the assignment.
+        $employee = Employee::query()->findOrFail($data['employee_id']);
+        $data['employee_id'] = $employee->id;
+
         // Check if deduction already exists for this employee
         $existing = EmployeeDeduction::where('employee_id', $data['employee_id'])
             ->where('deduction_id', $data['deduction_id'])

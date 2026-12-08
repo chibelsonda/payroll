@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'active.company' => \App\Http\Middleware\SetActiveCompany::class,
             'ensure.user.has.company' => \App\Http\Middleware\EnsureUserHasCompany::class,
+            'company.route.scope' => \App\Http\Middleware\EnsureRouteModelsBelongToActiveCompany::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -87,7 +88,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'bindings' => $e->getBindings(),
                     'request_url' => $request->fullUrl(),
                     'request_method' => $request->method(),
-                    'request_data' => $request->all(),
+                    'request_data' => $request->except(['password', 'password_confirmation', 'current_password', 'token', 'otp', 'code', 'recovery_codes', 'two_factor_secret']),
                     'trace' => $e->getTraceAsString(),
                 ]);
 
@@ -140,7 +141,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'exception' => get_class($e),
                     'request_url' => $request->fullUrl(),
                     'request_method' => $request->method(),
-                    'request_data' => $request->all(),
+                    'request_data' => $request->except(['password', 'password_confirmation', 'current_password', 'token', 'otp', 'code', 'recovery_codes', 'two_factor_secret']),
                     'trace' => $e->getTraceAsString(),
                 ]);
 
@@ -174,6 +175,18 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
+        $exceptions->render(function (\App\Exceptions\TwoFactorAuthenticationException $e, $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                    'data' => null,
+                    'errors' => ['otp' => [$e->getMessage()]],
+                    'meta' => ['two_factor_required' => true],
+                ], 401);
+            }
+        });
+
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
@@ -202,7 +215,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'line' => $e->getLine(),
                     'request_url' => $request->fullUrl(),
                     'request_method' => $request->method(),
-                    'request_data' => $request->all(),
+                    'request_data' => $request->except(['password', 'password_confirmation', 'current_password', 'token', 'otp', 'code', 'recovery_codes', 'two_factor_secret']),
                     'trace' => $e->getTraceAsString(),
                 ]);
 

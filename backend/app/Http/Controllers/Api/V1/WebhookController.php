@@ -33,8 +33,7 @@ class WebhookController extends BaseApiController
                 'error' => $e->getMessage(),
             ]);
 
-            // Still return 200 to stop retries
-            return $this->successResponse([], 'OK');
+            return $this->errorResponse('Webhook processing failed. Please retry.', [], [], 500);
         }
     }
 
