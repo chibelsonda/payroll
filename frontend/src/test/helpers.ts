@@ -295,7 +295,7 @@ export function mockNotification() {
   const showWarning = vi.fn()
   const showInfo = vi.fn()
 
-  vi.mock('@/composables/useNotification', () => ({
+  vi.mock('@/shared/composables/useNotification', () => ({
     useNotification: () => ({
       showSuccess,
       showError,

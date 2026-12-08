@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useCompanies } from '@/composables'
-import type { Company } from '@/types/company'
+import type { Company } from '@/features/company/types/company'
 
 const STORAGE_KEY = 'active_company_uuid'
 

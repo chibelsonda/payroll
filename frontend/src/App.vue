@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import GlobalLoading from './components/common/GlobalLoading.vue';
-import NotificationSnackbar from './components/common/NotificationSnackbar.vue'
+import GlobalLoading from './shared/components/common/GlobalLoading.vue';
+import NotificationSnackbar from './shared/components/common/NotificationSnackbar.vue'
 </script>
 
 <template>

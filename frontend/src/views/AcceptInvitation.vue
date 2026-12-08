@@ -183,8 +183,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useCompanyStore } from '@/stores/company'
 import { formatDateTimeForDisplay } from '@/lib/datetime'
 import apiAxios from '@/lib/axios'
-import type { Invitation } from '@/types/invitation'
-import type { User } from '@/types/user'
+import type { Invitation } from '@/features/invitation/types/invitation'
+import type { User } from '@/features/auth/types/user'
 
 const route = useRoute()
 const router = useRouter()

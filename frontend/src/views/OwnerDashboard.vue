@@ -116,10 +116,10 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCompanyStore } from '@/stores/company'
-import { useEmployees } from '@/composables/employee/useEmployees'
-import { usePayrollRuns } from '@/composables/payroll/usePayroll'
-import { useLeaveRequests } from '@/composables/leave/useLeaveRequests'
-import { useAttendances } from '@/composables/attendance/useAttendance'
+import { useEmployees } from '@/features/employee/composables/useEmployees'
+import { usePayrollRuns } from '@/features/payroll/composables/usePayroll'
+import { useLeaveRequests } from '@/features/leave/composables/useLeaveRequests'
+import { useAttendances } from '@/features/attendance/composables/useAttendance'
 
 const auth = useAuthStore()
 const companyStore = useCompanyStore()

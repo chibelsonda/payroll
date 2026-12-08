@@ -175,7 +175,7 @@ import { ref, watch, computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter, useRoute } from 'vue-router'
 import { useNotification } from '@/composables'
-import CompanySwitcher from '@/components/common/CompanySwitcher.vue'
+import CompanySwitcher from '@/shared/components/common/CompanySwitcher.vue'
 
 interface MenuItem {
   title: string

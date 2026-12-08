@@ -231,8 +231,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotification } from '@/composables'
 import apiAxios from '@/lib/axios'
 import { useQueryClient } from '@tanstack/vue-query'
-import type { User } from '@/types/user'
-import SecuritySettings from '@/components/profile/SecuritySettings.vue'
+import type { User } from '@/features/auth/types/user'
+import SecuritySettings from '@/features/profile/components/SecuritySettings.vue'
 
 const auth = useAuthStore()
 const notification = useNotification()

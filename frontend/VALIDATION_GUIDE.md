@@ -174,7 +174,7 @@ export const subjectSchema = z.object({
 
 ## 🎯 Reusable Composable: `useZodForm`
 
-### Location: `src/composables/useZodForm.ts`
+### Location: `src/shared/composables/useZodForm.ts`
 
 ```typescript
 import { computed } from 'vue'

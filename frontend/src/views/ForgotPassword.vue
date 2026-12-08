@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { requestPasswordReset } from '@/composables/common/useAuth'
+import { requestPasswordReset } from '@/features/auth/composables/useAuth'
 
 const email = ref('')
 const error = ref('')

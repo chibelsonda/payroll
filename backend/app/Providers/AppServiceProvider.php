@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use App\Models\Employee;
-use App\Policies\EmployeePolicy;
-use App\Services\Payments\PayMongo\PayMongoWebhookGateway;
+use App\Features\Employee\Policies\EmployeePolicy;
+use App\Features\Billing\Services\Payments\PayMongo\PayMongoWebhookGateway;
 
 class AppServiceProvider extends ServiceProvider
 {

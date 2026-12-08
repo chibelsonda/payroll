@@ -243,22 +243,22 @@ src/
 
 #### Adding a New Dashboard View
 
-1. Create your view component in `src/views/`
+1. Create your route-level page in `src/views/` and feature UI in `src/features/<feature>/components/`
 2. Add route to `router/index.ts` under the appropriate dashboard
 3. Use the existing `DashboardLayout` - no need to create new layouts
 
 #### Adding a New Form
 
-1. Use `AuthFormCard` if it's an auth-related form
+1. Use `AuthFormCard` from `src/shared/components/common/` if it's an auth-related form
 2. Add proper validation rules
 3. Handle loading states with `:loading` prop on buttons
 4. Show errors using `useNotification`
 
 #### Adding a New API Endpoint
 
-1. Create composable in `src/composables/`
+1. Create the composable in `src/features/<feature>/composables/`
 2. Use Vue Query (`useQuery` or `useMutation`)
-3. Export from `src/composables/index.ts`
+3. Export from `src/composables/index.ts` only when a compatibility/shared barrel is needed
 4. Use in components (never use axios directly)
 
 ### 🎨 UI/UX Best Practices

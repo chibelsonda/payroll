@@ -55,7 +55,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { resetPassword } from '@/composables/common/useAuth'
+import { resetPassword } from '@/features/auth/composables/useAuth'
 
 const route = useRoute()
 const email = ref((route.query.email as string | undefined) || '')

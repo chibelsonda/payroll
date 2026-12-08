@@ -15,11 +15,11 @@ return [
     */
 
     'gateways' => [
-        'paymongo.gcash' => \App\Services\Payments\PayMongo\PayMongoGcashGateway::class,
-        'paymongo.card' => \App\Services\Payments\PayMongo\PayMongoCardGateway::class,
+        'paymongo.gcash' => \App\Features\Billing\Services\Payments\PayMongo\PayMongoGcashGateway::class,
+        'paymongo.card' => \App\Features\Billing\Services\Payments\PayMongo\PayMongoCardGateway::class,
         // Future gateways can be added here without modifying existing code:
-        // 'paymongo.maya' => \App\Services\Payments\PayMongo\PayMongoMayaGateway::class,
-        // 'stripe.card' => \App\Services\Payments\Stripe\StripeCardGateway::class,
+        // 'paymongo.maya' => \App\Features\Billing\Services\Payments\PayMongo\PayMongoMayaGateway::class,
+        // 'stripe.card' => \App\Features\Billing\Services\Payments\Stripe\StripeCardGateway::class,
     ],
 
     /*

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed } from 'vue'
 import { useLogin, useRegister, useLogout, useCurrentUser } from '@/composables'
-import type { LoginCredentials, RegisterData } from '@/types/auth'
+import type { LoginCredentials, RegisterData } from '@/features/auth/types/auth'
 
 export const useAuthStore = defineStore('auth', () => {
   const loginMutation = useLogin()

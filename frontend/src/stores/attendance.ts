@@ -3,8 +3,8 @@ import { ref, computed } from 'vue'
 import { useAttendanceLogs, useCreateAttendanceLog } from '@/composables'
 import { useAttendanceSummary } from '@/composables'
 import { useAuthStore } from './auth'
-import type { AttendanceLog } from '@/types/attendanceLog'
-import type { Attendance } from '@/types/attendance'
+import type { AttendanceLog } from '@/features/attendance/types/attendanceLog'
+import type { Attendance } from '@/features/attendance/types/attendance'
 
 export const useAttendanceStore = defineStore('attendance', () => {
   const authStore = useAuthStore()

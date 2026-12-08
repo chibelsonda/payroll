@@ -36,7 +36,7 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useBillingCancel } from '@/composables/billing/useBillingCancel'
+import { useBillingCancel } from '@/features/billing/composables/useBillingCancel'
 
 const router = useRouter()
 const route = useRoute()

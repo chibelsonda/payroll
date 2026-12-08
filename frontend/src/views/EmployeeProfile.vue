@@ -228,7 +228,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotification } from '@/composables'
 import apiAxios from '@/lib/axios'
 import { useQueryClient } from '@tanstack/vue-query'
-import type { User } from '@/types/user'
+import type { User } from '@/features/auth/types/user'
 
 const auth = useAuthStore()
 const notification = useNotification()
